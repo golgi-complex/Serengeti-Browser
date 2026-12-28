@@ -44,8 +44,6 @@ pub fn tracker_host_from_uri(uri: &str) -> Option<String> {
 #[derive(Clone, Debug, Default)]
 pub struct PrivacySummary {
     pub blocked: i64,
-    pub sites_with_trackers: i64,
-    pub total_sites: i64,
     pub percent: i64,
     pub top_tracker: Option<String>,
 }
@@ -165,8 +163,6 @@ fn summary_conn(conn: &Connection, days: i64) -> PrivacySummary {
     };
     PrivacySummary {
         blocked,
-        sites_with_trackers,
-        total_sites,
         percent,
         top_tracker,
     }
@@ -415,8 +411,6 @@ mod tests {
         record_tracker_hit_conn(&conn, "news.example", "google-analytics.com");
         let summary = summary_conn(&conn, 30);
         assert_eq!(summary.blocked, 3);
-        assert_eq!(summary.sites_with_trackers, 2);
-        assert_eq!(summary.total_sites, 2);
         assert_eq!(summary.percent, 100);
         assert_eq!(summary.top_tracker.as_deref(), Some("doubleclick.net"));
     }

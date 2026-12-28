@@ -15,12 +15,11 @@ pub(crate) use gtk4::pango::EllipsizeMode;
 pub(crate) use gtk4::prelude::*;
 pub(crate) use gtk4::gio::prelude::{ActionGroupExt, AppInfoExt, SettingsExtManual};
 pub(crate) use gtk4::{
-    Align, Application, ApplicationWindow, Box as GtkBox, Button, ButtonsType, CenterBox,
-    DialogFlags, Entry, EventControllerKey, EventControllerLegacy, EventControllerMotion,
-    FileDialog, GestureClick, HeaderBar, Image, Label, ListBox, MessageDialog, MessageType,
-    Notebook, Orientation, Overlay, Paned, PickFlags, Picture, PolicyType, Popover, PositionType,
-    PropagationPhase, ResponseType, Revealer, RevealerTransitionType, ScrolledWindow,
-    SelectionMode, Separator, Spinner, Window,
+    Align, Application, ApplicationWindow, Box as GtkBox, Button, CenterBox, Entry,
+    EventControllerKey, EventControllerLegacy, EventControllerMotion, FileDialog, GestureClick,
+    HeaderBar, Image, Label, ListBox, Notebook, Orientation, Overlay, Paned, PickFlags, Picture,
+    PolicyType, Popover, PositionType, PropagationPhase, Revealer, RevealerTransitionType,
+    ScrolledWindow, SelectionMode, Separator, Spinner, Window,
 };
 pub(crate) use history::History;
 pub(crate) use reading_list::ReadingList;
@@ -43,6 +42,7 @@ pub(crate) use webkit6::{
 
 mod app_env;
 mod content_scripts;
+mod dialogs;
 mod downloads_ui;
 mod frosted;
 mod i18n;
@@ -59,6 +59,7 @@ mod window;
 
 pub(crate) use app_env::*;
 pub(crate) use content_scripts::*;
+pub(crate) use dialogs::*;
 pub(crate) use downloads_ui::*;
 pub(crate) use frosted::*;
 pub(crate) use i18n::*;

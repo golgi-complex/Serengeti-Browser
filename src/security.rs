@@ -257,31 +257,26 @@ pub(crate) fn attach_permission_handler(
             host,
             tr(ru, en)
         );
-        let dialog = MessageDialog::new(
-            Some(&window),
-            DialogFlags::MODAL,
-            MessageType::Question,
-            ButtonsType::YesNo,
-            prompt.as_str(),
-        );
-        dialog.set_title(Some(tr("Разрешение сайта", "Site Permission")));
         let req = request.clone();
         let settings_dialog = settings.clone();
         let key_dialog = key.clone();
         let remember = !is_private;
-        dialog.connect_response(move |dialog, response| {
-            let allow = response == ResponseType::Yes;
-            if allow {
-                req.allow();
-            } else {
-                req.deny();
-            }
-            if remember {
-                settings_dialog.set(&key_dialog, if allow { "allow" } else { "deny" });
-            }
-            dialog.close();
-        });
-        dialog.present();
+        show_confirm(
+            &window,
+            false,
+            Some(tr("Разрешение сайта", "Site Permission")),
+            prompt.as_str(),
+            move |allow| {
+                if allow {
+                    req.allow();
+                } else {
+                    req.deny();
+                }
+                if remember {
+                    settings_dialog.set(&key_dialog, if allow { "allow" } else { "deny" });
+                }
+            },
+        );
         true
     });
 }

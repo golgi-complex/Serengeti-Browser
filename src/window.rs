@@ -795,7 +795,6 @@ fn attach_share_button(
                 );
             }
 
-            let pop_cleanup = pop.clone();
             pop.connect_closed(move |pop| {
                 let pop = pop.clone();
                 glib::idle_add_local_once(move || {
@@ -983,7 +982,6 @@ fn attach_tab_overview_button(
                 grid.attach(&tile, col, row, 1, 1);
             }
             scroll.set_child(Some(&grid));
-            let pop_cleanup = pop.clone();
             let tab_overview_open_closed = tab_overview_open_click.clone();
             pop.connect_closed(move |pop| {
                 tab_overview_open_closed.set(false);
@@ -1519,18 +1517,14 @@ fn build_menubar_block(
                 .iter()
                 .all(|value| value.is_empty())
             {
-                let dialog = MessageDialog::new(
-                    Some(&win),
-                    DialogFlags::MODAL,
-                    MessageType::Info,
-                    ButtonsType::Ok,
+                show_info(
+                    &win,
+                    None,
                     tr(
                         "Заполните профиль в настройках: Автозаполнение.",
                         "Fill in your profile in Settings: AutoFill.",
                     ),
                 );
-                dialog.connect_response(|dialog, _| dialog.close());
-                dialog.present();
                 return;
             }
             let Some(wv) = get_current_webview(&nb) else {
@@ -2036,27 +2030,6 @@ fn build_menubar_block(
         let b = groups_button.clone();
         Rc::new(move || b.emit_clicked())
     };
-    let next_tab_action: MenuAction = {
-        let nb = notebook.clone();
-        Rc::new(move || {
-            let total = nb.n_pages();
-            if total > 1 {
-                let current = nb.current_page().unwrap_or(0);
-                nb.set_current_page(Some((current + 1) % total));
-            }
-        })
-    };
-    let previous_tab_action: MenuAction = {
-        let nb = notebook.clone();
-        Rc::new(move || {
-            let total = nb.n_pages();
-            if total > 1 {
-                let current = nb.current_page().unwrap_or(0);
-                nb.set_current_page(Some((current + total - 1) % total));
-            }
-        })
-    };
-
     let site_settings_action: MenuAction = security_action.clone();
     let security_details_action: MenuAction = security_action.clone();
     let open_privacy_report: MenuAction = {
@@ -2077,34 +2050,30 @@ fn build_menubar_block(
         let rl = reading_list.clone();
         let st = settings.clone();
         Rc::new(move || {
-            let dialog = MessageDialog::new(
-                Some(&win),
-                DialogFlags::MODAL,
-                MessageType::Question,
-                ButtonsType::YesNo,
-                tr(
-                    "Очистить всю историю посещений?",
-                    "Clear all browsing history?",
-                ),
-            );
-            dialog.set_title(Some(tr("Очистить историю", "Clear History")));
             let hist_c = hist.clone();
             let bm_c = bm.clone();
             let rl_c = rl.clone();
             let st_c = st.clone();
             let win_c = win.clone();
-            dialog.connect_response(move |dialog, response| {
-                if response == ResponseType::Yes {
-                    hist_c.clear();
-                    st_c.clear_closed_tabs();
-                    write_start_page(&hist_c, &bm_c, &rl_c, &st_c);
-                    let app = win_c.application();
-                    reload_start_pages(app.as_ref());
-                    reload_history_pages(app.as_ref());
-                }
-                dialog.close();
-            });
-            dialog.present();
+            show_confirm(
+                &win,
+                false,
+                Some(tr("Очистить историю", "Clear History")),
+                tr(
+                    "Очистить всю историю посещений?",
+                    "Clear all browsing history?",
+                ),
+                move |clear| {
+                    if clear {
+                        hist_c.clear();
+                        st_c.clear_closed_tabs();
+                        write_start_page(&hist_c, &bm_c, &rl_c, &st_c);
+                        let app = win_c.application();
+                        reload_start_pages(app.as_ref());
+                        reload_history_pages(app.as_ref());
+                    }
+                },
+            );
         })
     };
     let hide_action: MenuAction = {
@@ -2296,18 +2265,14 @@ fn build_menubar_block(
         Rc::new(move || {
             let name = active.borrow().clone();
             if name == "Start Page" {
-                let dialog = MessageDialog::new(
-                    Some(&win),
-                    DialogFlags::MODAL,
-                    MessageType::Info,
-                    ButtonsType::Ok,
+                show_info(
+                    &win,
+                    None,
                     tr(
                         "Нельзя удалить группу «Стартовая страница».",
                         "The Start Page group cannot be deleted.",
                     ),
                 );
-                dialog.connect_response(|dialog, _| dialog.close());
-                dialog.present();
                 return;
             }
 
@@ -2472,18 +2437,14 @@ fn build_menubar_block(
                 .map(|parsed| matches!(parsed.scheme(), "http" | "https"))
                 .unwrap_or(false);
             if !valid_url {
-                let dialog = MessageDialog::new(
-                    Some(&win),
-                    DialogFlags::MODAL,
-                    MessageType::Info,
-                    ButtonsType::Ok,
+                show_info(
+                    &win,
+                    None,
                     tr(
                         "Откройте веб-страницу, чтобы добавить её на панель.",
                         "Open a web page to add it to the Dock.",
                     ),
                 );
-                dialog.connect_response(|dialog, _| dialog.close());
-                dialog.present();
                 return;
             }
             let host =
@@ -2554,16 +2515,11 @@ fn build_menubar_block(
                                 tr("Сайт добавлен на панель", "Website added to Dock"),
                                 installed_path.display()
                             );
-                            let info = MessageDialog::new(
-                                Some(&parent_for_add),
-                                DialogFlags::MODAL,
-                                MessageType::Info,
-                                ButtonsType::Ok,
+                            show_info(
+                                &parent_for_add,
+                                Some(tr("Добавлено на панель", "Added to Dock")),
                                 message.as_str(),
                             );
-                            info.set_title(Some(tr("Добавлено на панель", "Added to Dock")));
-                            info.connect_response(|dlg, _| dlg.close());
-                            info.present();
                         }
                         Err(err) => {
                             let message = format!(
@@ -2571,15 +2527,7 @@ fn build_menubar_block(
                                 tr("Не удалось добавить на панель", "Could not add to Dock"),
                                 err
                             );
-                            let error = MessageDialog::new(
-                                Some(&d),
-                                DialogFlags::MODAL,
-                                MessageType::Error,
-                                ButtonsType::Ok,
-                                message.as_str(),
-                            );
-                            error.connect_response(|dlg, _| dlg.close());
-                            error.present();
+                            show_error(&d, None, message.as_str());
                         }
                     }
                 });
@@ -3481,31 +3429,27 @@ pub(crate) fn build_window_with_url(
                     ),
                     filename
                 );
-                let warning = MessageDialog::new(
-                    Some(&window_for_downloads),
-                    DialogFlags::MODAL,
-                    MessageType::Warning,
-                    ButtonsType::YesNo,
-                    prompt.as_str(),
-                );
-                warning.set_title(Some(tr("Опасная загрузка", "Dangerous Download")));
                 let window_save = window_for_downloads.clone();
-                warning.connect_response(move |dialog, response| {
-                    if response == ResponseType::Yes {
-                        start_download_save(
-                            download_save.clone(),
-                            filename.clone(),
-                            window_save.clone(),
-                            downloads_save.clone(),
-                            settings_save.clone(),
-                            app_save.clone(),
-                        );
-                    } else {
-                        download_save.cancel();
-                    }
-                    dialog.close();
-                });
-                warning.present();
+                show_confirm(
+                    &window_for_downloads,
+                    true,
+                    Some(tr("Опасная загрузка", "Dangerous Download")),
+                    prompt.as_str(),
+                    move |save| {
+                        if save {
+                            start_download_save(
+                                download_save.clone(),
+                                filename.clone(),
+                                window_save.clone(),
+                                downloads_save.clone(),
+                                settings_save.clone(),
+                                app_save.clone(),
+                            );
+                        } else {
+                            download_save.cancel();
+                        }
+                    },
+                );
             } else {
                 start_download_save(
                     download_save,
@@ -3903,19 +3847,14 @@ pub(crate) fn build_window_with_url(
                     let html = match std::fs::read_to_string(&path) {
                         Ok(html) => html,
                         Err(_) => {
-                            let error = MessageDialog::new(
-                                Some(&window_dialog),
-                                DialogFlags::MODAL,
-                                MessageType::Error,
-                                ButtonsType::Ok,
+                            show_error(
+                                &window_dialog,
+                                Some(tr("Импорт закладок", "Import Bookmarks")),
                                 tr(
                                     "Не удалось прочитать HTML-файл закладок",
                                     "Could not read the bookmarks HTML file",
                                 ),
                             );
-                            error.set_title(Some(tr("Импорт закладок", "Import Bookmarks")));
-                            error.connect_response(|dialog, _| dialog.close());
-                            error.present();
                             return;
                         }
                     };
@@ -3927,16 +3866,11 @@ pub(crate) fn build_window_with_url(
                         tr("Импортировано закладок", "Bookmarks imported"),
                         imported
                     );
-                    let done = MessageDialog::new(
-                        Some(&window_dialog),
-                        DialogFlags::MODAL,
-                        MessageType::Info,
-                        ButtonsType::Ok,
+                    show_info(
+                        &window_dialog,
+                        Some(tr("Импорт закладок", "Import Bookmarks")),
                         message.as_str(),
                     );
-                    done.set_title(Some(tr("Импорт закладок", "Import Bookmarks")));
-                    done.connect_response(|dialog, _| dialog.close());
-                    done.present();
                 },
             );
         });
