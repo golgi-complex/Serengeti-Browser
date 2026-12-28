@@ -85,7 +85,7 @@ pub(crate) fn share_icon_file(dark: bool) -> std::path::PathBuf {
     } else {
         "share-up.svg"
     };
-    project_file("icons").join(name)
+    resource_file("icons").join(name)
 }
 
 

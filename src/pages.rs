@@ -231,7 +231,7 @@ pub(crate) fn wallpaper_mime(path: &std::path::Path) -> &'static str {
 
 
 pub(crate) fn stock_wallpapers_dir() -> std::path::PathBuf {
-    project_file("backgrounds")
+    resource_file("backgrounds")
 }
 
 
@@ -601,7 +601,7 @@ pub(crate) fn start_page_reading_card(url: &str, title: Option<&str>) -> String 
 
 
 /// Генерирует стартовую страницу (в стиле Safari) из закладок, истории
-/// и списка для чтения в data/start_page.html внутри папки проекта.
+/// и списка для чтения в start_page.html в папке пользовательских данных.
 pub(crate) fn write_start_page(
     history: &History,
     bookmarks: &Bookmarks,
@@ -834,7 +834,7 @@ pub(crate) fn write_start_page(
 }
 
 
-/// Генерирует внутреннюю страницу настроек data/settings.html внутри папки проекта.
+/// Генерирует внутреннюю страницу настроек settings.html в папке пользовательских данных.
 pub(crate) fn write_settings_page(settings: &Settings) {
     let template_path = template_file("settings.html");
     let Ok(template) = std::fs::read_to_string(&template_path) else {
@@ -1061,7 +1061,7 @@ pub(crate) fn history_json(history: &History) -> String {
 }
 
 
-/// Генерирует внутреннюю страницу менеджера закладок data/bookmarks.html внутри папки проекта.
+/// Генерирует внутреннюю страницу менеджера закладок bookmarks.html в папке пользовательских данных.
 pub(crate) fn write_bookmarks_page(settings: &Settings, bookmarks: &Bookmarks) {
     let template_path = template_file("bookmarks.html");
     let Ok(template) = std::fs::read_to_string(&template_path) else {
@@ -1081,7 +1081,7 @@ pub(crate) fn write_bookmarks_page(settings: &Settings, bookmarks: &Bookmarks) {
 }
 
 
-/// Генерирует внутреннюю страницу истории data/history.html внутри папки проекта.
+/// Генерирует внутреннюю страницу истории history.html в папке пользовательских данных.
 pub(crate) fn write_history_page(settings: &Settings, history: &History) {
     let template_path = template_file("history.html");
     let Ok(template) = std::fs::read_to_string(&template_path) else {

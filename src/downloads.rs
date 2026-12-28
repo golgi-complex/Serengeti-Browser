@@ -75,7 +75,7 @@ impl Downloads {
     }
 }
 
-/// Папка data/downloads внутри папки проекта (создаётся при необходимости).
+/// Папка downloads в пользовательских данных (создаётся при необходимости).
 pub fn downloads_dir() -> PathBuf {
     let dir = crate::user_data_dir().join("downloads");
     let _ = std::fs::create_dir_all(&dir);

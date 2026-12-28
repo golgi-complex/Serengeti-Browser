@@ -1,7 +1,7 @@
 use crate::*;
 
 pub(crate) fn menubar_logo() -> ScrolledWindow {
-    let path = project_file("logo").join("white-logo.png");
+    let path = resource_file("logo").join("white-logo.png");
     let picture = Picture::new();
     if let Ok(texture) = gdk::Texture::from_filename(&path) {
         let texture = crop_transparent_texture(&texture).unwrap_or(texture);

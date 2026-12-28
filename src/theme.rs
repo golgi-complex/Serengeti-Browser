@@ -336,7 +336,7 @@ pub(crate) fn apply_theme(provider: &gtk4::CssProvider, app: Option<&Application
     }
 
     let css_file = if dark { "style-dark.css" } else { "style.css" };
-    let css_path = project_file(css_file);
+    let css_path = resource_file(css_file);
     provider.load_from_path(&css_path);
     refresh_transparency_css(dark);
 

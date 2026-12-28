@@ -1,59 +1,163 @@
 use crate::*;
 
-pub(crate) fn project_root() -> &'static std::path::Path {
-    static PROJECT_ROOT: OnceLock<std::path::PathBuf> = OnceLock::new();
-    PROJECT_ROOT.get_or_init(|| {
-        let is_project_root = |dir: &std::path::Path| {
-            dir.join("templates").join("start_page.html").is_file()
-                && dir.join("style.css").is_file()
-                && dir.join("style-dark.css").is_file()
-        };
+fn is_resource_root(dir: &std::path::Path) -> bool {
+    dir.join("templates").join("start_page.html").is_file()
+        && dir.join("style.css").is_file()
+        && dir.join("style-dark.css").is_file()
+}
 
-        if let Ok(exe) = std::env::current_exe() {
-            let mut dir = exe.parent().map(std::path::Path::to_path_buf);
-            while let Some(current) = dir {
-                if is_project_root(&current) {
-                    return current;
-                }
-                dir = current.parent().map(std::path::Path::to_path_buf);
+fn xdg_resource_root() -> Option<std::path::PathBuf> {
+    let dirs = std::env::var_os("XDG_DATA_DIRS")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("/usr/local/share:/usr/share"));
+    for base in std::env::split_paths(&dirs) {
+        if base.as_os_str().is_empty() {
+            continue;
+        }
+        let candidate = base.join("serengeti");
+        if is_resource_root(&candidate) {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+pub(crate) fn resource_root() -> &'static std::path::Path {
+    static RESOURCE_ROOT: OnceLock<std::path::PathBuf> = OnceLock::new();
+    RESOURCE_ROOT.get_or_init(|| {
+        if let Ok(dir) = std::env::var("SERENGETI_RESOURCE_DIR") {
+            let candidate = std::path::PathBuf::from(dir);
+            if is_resource_root(&candidate) {
+                return candidate;
             }
+        }
+
+        let exe_dir = std::env::current_exe()
+            .ok()
+            .and_then(|path| path.parent().map(std::path::Path::to_path_buf));
+
+        if let Some(exe_dir) = exe_dir.as_ref() {
+            if let Some(prefix) = exe_dir.parent() {
+                let installed = prefix.join("share").join("serengeti");
+                if is_resource_root(&installed) {
+                    return installed;
+                }
+            }
+            let portable = exe_dir.join("share").join("serengeti");
+            if is_resource_root(&portable) {
+                return portable;
+            }
+            for ancestor in exe_dir.ancestors() {
+                if is_resource_root(ancestor) {
+                    return ancestor.to_path_buf();
+                }
+            }
+        }
+
+        if let Some(installed) = xdg_resource_root() {
+            return installed;
         }
 
         if let Ok(cwd) = std::env::current_dir() {
-            let mut current = cwd;
-            loop {
-                if is_project_root(&current) {
-                    return current;
-                }
-                match current.parent() {
-                    Some(parent) => current = parent.to_path_buf(),
-                    None => break,
+            for ancestor in cwd.ancestors() {
+                if is_resource_root(ancestor) {
+                    return ancestor.to_path_buf();
                 }
             }
         }
 
-        std::env::current_exe()
-            .ok()
-            .and_then(|path| path.parent().map(std::path::Path::to_path_buf))
-            .unwrap_or_else(|| std::path::PathBuf::from("."))
+        exe_dir.unwrap_or_else(|| std::path::PathBuf::from("."))
     })
 }
 
 
-pub(crate) fn project_file(relative: impl AsRef<std::path::Path>) -> std::path::PathBuf {
-    project_root().join(relative)
+pub(crate) fn resource_file(relative: impl AsRef<std::path::Path>) -> std::path::PathBuf {
+    resource_root().join(relative)
 }
 
 
 /// Путь к HTML-шаблону внутренней страницы в папке `templates/`.
 pub(crate) fn template_file(name: &str) -> std::path::PathBuf {
-    project_file("templates").join(name)
+    resource_file("templates").join(name)
 }
 
 
-/// Папка пользовательских данных внутри проекта.
+/// Папка пользовательских данных (`~/.local/share/serengeti`).
 pub(crate) fn user_data_dir() -> std::path::PathBuf {
-    project_file("data")
+    static USER_DATA_INIT: OnceLock<()> = OnceLock::new();
+    let dir = glib::user_data_dir().join("serengeti");
+    USER_DATA_INIT.get_or_init(|| {
+        let legacy = resource_file("data");
+        if legacy.is_dir() {
+            let _ = migrate_legacy_data_from(&legacy, &dir);
+        }
+    });
+    dir
+}
+
+
+/// Папка кеша (`~/.cache/serengeti`).
+pub(crate) fn cache_dir() -> std::path::PathBuf {
+    glib::user_cache_dir().join("serengeti")
+}
+
+
+fn copy_dir_contents(
+    src: &std::path::Path,
+    dst: &std::path::Path,
+    skip_webkit_cache: bool,
+) -> std::io::Result<()> {
+    std::fs::create_dir_all(dst)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        if skip_webkit_cache && name == "webkit-cache" {
+            continue;
+        }
+        let src_path = entry.path();
+        let dst_path = dst.join(&name);
+        let file_type = entry.file_type()?;
+        if file_type.is_dir() {
+            copy_dir_contents(&src_path, &dst_path, false)?;
+        } else if file_type.is_file() {
+            std::fs::copy(&src_path, &dst_path)?;
+        }
+    }
+    Ok(())
+}
+
+fn migrate_legacy_data_from(
+    legacy: &std::path::Path,
+    new_dir: &std::path::Path,
+) -> std::io::Result<bool> {
+    if !legacy.is_dir() {
+        return Ok(false);
+    }
+    if new_dir.exists() {
+        let mut entries = std::fs::read_dir(new_dir)?;
+        if entries.next().is_some() {
+            return Ok(false);
+        }
+    }
+    if let (Ok(old_path), Ok(new_path)) = (
+        std::fs::canonicalize(legacy),
+        std::fs::canonicalize(new_dir),
+    ) {
+        if old_path == new_path {
+            return Ok(false);
+        }
+    }
+    if let Some(parent) = new_dir.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    if new_dir.exists() {
+        std::fs::remove_dir(new_dir)?;
+    }
+    if let Err(err) = copy_dir_contents(legacy, new_dir, true) {
+        let _ = std::fs::remove_dir_all(new_dir);
+        return Err(err);
+    }
+    Ok(true)
 }
 
 
@@ -95,7 +199,7 @@ pub(crate) fn dock_shortcut_slug(value: &str) -> String {
 }
 
 
-/// Создаёт ярлык веб-сайта в папке data/dock проекта, устанавливает его
+/// Создаёт ярлык веб-сайта в папке dock пользовательских данных, устанавливает его
 /// в пользовательские приложения и добавляет в избранное GNOME Shell.
 pub(crate) fn write_dock_shortcut(
     url: &str,
@@ -159,7 +263,7 @@ pub(crate) fn default_network_session() -> NetworkSession {
             return session.clone();
         }
         let data_dir = user_data_dir().join("webkit");
-        let cache_dir = user_data_dir().join("webkit-cache");
+        let cache_dir = cache_dir().join("webkit-cache");
         let _ = std::fs::create_dir_all(&data_dir);
         let _ = std::fs::create_dir_all(&cache_dir);
         let data_dir = data_dir.to_string_lossy().to_string();
@@ -168,4 +272,73 @@ pub(crate) fn default_network_session() -> NetworkSession {
         *cell.borrow_mut() = Some(session.clone());
         session
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::TempDir;
+
+    #[test]
+    fn recognizes_resource_root() {
+        let dir = TempDir::new("resource-root");
+        assert!(!is_resource_root(dir.path()));
+        std::fs::create_dir_all(dir.path().join("templates")).unwrap();
+        std::fs::write(dir.path().join("templates").join("start_page.html"), "").unwrap();
+        std::fs::write(dir.path().join("style.css"), "").unwrap();
+        assert!(!is_resource_root(dir.path()));
+        std::fs::write(dir.path().join("style-dark.css"), "").unwrap();
+        assert!(is_resource_root(dir.path()));
+    }
+
+    #[test]
+    fn migrates_legacy_data_once_and_skips_webkit_cache() {
+        let root = TempDir::new("legacy-migration");
+        let legacy = root.path().join("legacy");
+        let new_dir = root.path().join("new");
+        std::fs::create_dir_all(legacy.join("webkit")).unwrap();
+        std::fs::create_dir_all(legacy.join("webkit-cache")).unwrap();
+        std::fs::write(legacy.join("bookmarks.db"), "legacy-db").unwrap();
+        std::fs::write(legacy.join("webkit").join("cookies"), "cookies").unwrap();
+        std::fs::write(legacy.join("webkit-cache").join("cache.bin"), "cache").unwrap();
+
+        assert!(migrate_legacy_data_from(&legacy, &new_dir).unwrap());
+        assert_eq!(
+            std::fs::read_to_string(new_dir.join("bookmarks.db")).unwrap(),
+            "legacy-db"
+        );
+        assert_eq!(
+            std::fs::read_to_string(new_dir.join("webkit").join("cookies")).unwrap(),
+            "cookies"
+        );
+        assert!(!new_dir.join("webkit-cache").exists());
+        // Legacy directory stays intact as a backup.
+        assert!(legacy.join("bookmarks.db").is_file());
+
+        // Existing user data is never overwritten by a repeated migration.
+        std::fs::write(new_dir.join("bookmarks.db"), "new-db").unwrap();
+        assert!(!migrate_legacy_data_from(&legacy, &new_dir).unwrap());
+        assert_eq!(
+            std::fs::read_to_string(new_dir.join("bookmarks.db")).unwrap(),
+            "new-db"
+        );
+    }
+
+    #[test]
+    fn migration_handles_missing_or_same_directory() {
+        let root = TempDir::new("migration-edge");
+        let legacy = root.path().join("legacy");
+        let new_dir = root.path().join("new");
+
+        assert!(!migrate_legacy_data_from(&legacy, &new_dir).unwrap());
+        assert!(!new_dir.exists());
+
+        std::fs::create_dir_all(&legacy).unwrap();
+        std::fs::write(legacy.join("settings.db"), "settings").unwrap();
+        assert!(!migrate_legacy_data_from(&legacy, &legacy).unwrap());
+        assert_eq!(
+            std::fs::read_to_string(legacy.join("settings.db")).unwrap(),
+            "settings"
+        );
+    }
 }
