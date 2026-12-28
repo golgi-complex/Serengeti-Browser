@@ -293,23 +293,7 @@ pub(crate) fn sanitize_filename(name: &str, fallback: &str) -> String {
 
 /// Локализованное имя виртуального принтера «Print to File» из GTK 4.
 pub(crate) fn print_to_file_printer_name() -> String {
-    use std::ffi::{CStr, c_char};
-    unsafe extern "C" {
-        fn dgettext(domain: *const c_char, msgid: *const c_char) -> *mut c_char;
-    }
-    let translated = unsafe {
-        dgettext(
-            b"gtk40\0".as_ptr() as *const c_char,
-            b"Print to File\0".as_ptr() as *const c_char,
-        )
-    };
-    if translated.is_null() {
-        "Print to File".to_string()
-    } else {
-        unsafe { CStr::from_ptr(translated) }
-            .to_string_lossy()
-            .to_string()
-    }
+    glib::dgettext(Some("gtk40"), "Print to File").to_string()
 }
 
 

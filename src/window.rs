@@ -51,7 +51,35 @@ struct WindowShell {
     status_label: Label,
 }
 
-fn build_window_shell(app: &Application, private: bool) -> WindowShell {
+fn build_window_shell(app: &Application, private: bool) -> Result<WindowShell, String> {
+    let history = Rc::new(History::new().map_err(|err| {
+        format!(
+            "{}: {err}",
+            tr("Не удалось открыть БД истории", "Failed to open history database")
+        )
+    })?);
+    let bookmarks = Rc::new(Bookmarks::new().map_err(|err| {
+        format!(
+            "{}: {err}",
+            tr("Не удалось открыть БД закладок", "Failed to open bookmarks database")
+        )
+    })?);
+    let reading_list = Rc::new(ReadingList::new().map_err(|err| {
+        format!(
+            "{}: {err}",
+            tr(
+                "Не удалось открыть БД списка для чтения",
+                "Failed to open reading list database"
+            )
+        )
+    })?);
+    let settings = Rc::new(Settings::new().map_err(|err| {
+        format!(
+            "{}: {err}",
+            tr("Не удалось открыть БД настроек", "Failed to open settings database")
+        )
+    })?);
+
     let window = ApplicationWindow::builder()
         .application(app)
         .title(if private {
@@ -62,12 +90,6 @@ fn build_window_shell(app: &Application, private: bool) -> WindowShell {
         .default_width(1200)
         .default_height(800)
         .build();
-
-    let history = Rc::new(History::new().expect("Не удалось открыть БД истории"));
-    let bookmarks = Rc::new(Bookmarks::new().expect("Не удалось открыть БД закладок"));
-    let reading_list =
-        Rc::new(ReadingList::new().expect("Не удалось открыть БД списка для чтения"));
-    let settings = Rc::new(Settings::new().expect("Не удалось открыть БД настроек"));
     apply_language_from_settings(settings.as_ref());
     apply_spell_checking(settings.as_ref());
     let downloads = Rc::new(RefCell::new(Downloads::new()));
@@ -433,7 +455,7 @@ fn build_window_shell(app: &Application, private: bool) -> WindowShell {
         list.borrow_mut().push(status_bar.downgrade());
     });
 
-    WindowShell {
+    Ok(WindowShell {
         window,
         history,
         bookmarks,
@@ -477,7 +499,7 @@ fn build_window_shell(app: &Application, private: bool) -> WindowShell {
         notebook,
         search_bar,
         status_label,
-    }
+    })
 }
 
 
@@ -1568,7 +1590,7 @@ fn build_menubar_block(
         Rc::new(move || {
             let chooser = {
                 let mut slot = chooser_cell.borrow_mut();
-                if slot.is_none() {
+                slot.get_or_insert_with(|| {
                     let chooser = gtk4::EmojiChooser::new();
                     chooser.set_parent(&root_for_emoji);
                     chooser.set_has_arrow(false);
@@ -1592,9 +1614,9 @@ fn build_menubar_block(
                             );
                         }
                     });
-                    *slot = Some(chooser);
-                }
-                slot.as_ref().unwrap().clone()
+                    chooser
+                })
+                .clone()
             };
             if chooser.is_visible() {
                 chooser.popdown();
@@ -3326,7 +3348,14 @@ pub(crate) fn build_window_with_url(
     start_url: Option<String>,
     session_state: Option<glib::Bytes>,
 ) {
-    let WindowShell { window, history, bookmarks, reading_list, settings, downloads, session_opt, suppress_suggestions, root, favorites_content, groups_button, sidebar_button, back_button, forward_button, url_entry, security_button, spinner, reload_button, reader_button, bookmark_button, reading_list_button, go_button, page_search_button, downloads_button, settings_button, private_button, share_button, new_tab_button, tab_overview_button, bookmarks_search, bookmarks_header, bookmarks_import_button, bookmarks_import_label, bookmarks_manager_button, history_nav_button, bookmarks_list, reading_list_header, reading_list_box, sidebar_revealer, sidebar_mode, notebook, search_bar, status_label } = build_window_shell(app, private);
+    let shell = match build_window_shell(app, private) {
+        Ok(shell) => shell,
+        Err(message) => {
+            show_startup_error(app, &message);
+            return;
+        }
+    };
+    let WindowShell { window, history, bookmarks, reading_list, settings, downloads, session_opt, suppress_suggestions, root, favorites_content, groups_button, sidebar_button, back_button, forward_button, url_entry, security_button, spinner, reload_button, reader_button, bookmark_button, reading_list_button, go_button, page_search_button, downloads_button, settings_button, private_button, share_button, new_tab_button, tab_overview_button, bookmarks_search, bookmarks_header, bookmarks_import_button, bookmarks_import_label, bookmarks_manager_button, history_nav_button, bookmarks_list, reading_list_header, reading_list_box, sidebar_revealer, sidebar_mode, notebook, search_bar, status_label } = shell;
 
     let page_search_entry = Entry::new();
     page_search_entry.set_placeholder_text(Some(tr("Найти на странице…", "Find on page…")));
@@ -4222,19 +4251,19 @@ pub(crate) fn build_window_with_url(
         let latin = latin_keyval(keycode);
         let matches_key = |target: Key| -> bool { keyval == target || latin == Some(target) };
 
-        let t_key = Key::from_name("t").unwrap();
-        let w_key = Key::from_name("w").unwrap();
-        let r_key = Key::from_name("r").unwrap();
-        let l_key = Key::from_name("l").unwrap();
-        let h_key = Key::from_name("h").unwrap();
-        let d_key = Key::from_name("d").unwrap();
-        let b_key = Key::from_name("b").unwrap();
-        let p_key = Key::from_name("p").unwrap();
-        let f_key = Key::from_name("f").unwrap();
-        let equal_key = Key::from_name("equal").unwrap();
-        let plus_key = Key::from_name("plus").unwrap();
-        let minus_key = Key::from_name("minus").unwrap();
-        let zero_key = Key::from_name("0").unwrap();
+        let t_key = Key::t;
+        let w_key = Key::w;
+        let r_key = Key::r;
+        let l_key = Key::l;
+        let h_key = Key::h;
+        let d_key = Key::d;
+        let b_key = Key::b;
+        let p_key = Key::p;
+        let f_key = Key::f;
+        let equal_key = Key::equal;
+        let plus_key = Key::plus;
+        let minus_key = Key::minus;
+        let zero_key = Key::_0;
 
         if matches_key(f_key) {
             search_bar_k.set_visible(true);

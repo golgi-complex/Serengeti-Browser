@@ -49,6 +49,24 @@ pub(crate) fn show_error(parent: &impl IsA<Window>, title: Option<&str>, message
     );
 }
 
+#[allow(deprecated)]
+pub(crate) fn show_startup_error(app: &Application, message: &str) {
+    let dialog = gtk4::MessageDialog::new(
+        None::<&Window>,
+        DialogFlags::MODAL,
+        MessageType::Error,
+        ButtonsType::Ok,
+        message,
+    );
+    dialog.set_title(Some(tr("Ошибка запуска", "Startup Error")));
+    let app = app.clone();
+    dialog.connect_response(move |dialog, _| {
+        dialog.close();
+        app.quit();
+    });
+    dialog.present();
+}
+
 pub(crate) fn show_confirm(
     parent: &impl IsA<Window>,
     warning: bool,
