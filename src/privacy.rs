@@ -414,4 +414,19 @@ mod tests {
         assert_eq!(summary.percent, 100);
         assert_eq!(summary.top_tracker.as_deref(), Some("doubleclick.net"));
     }
+
+    #[test]
+    fn empty_summary_has_zero_percent() {
+        let conn = Connection::open_in_memory().unwrap();
+        let summary = summary_conn(&conn, 30);
+        assert_eq!(summary.blocked, 0);
+        assert_eq!(summary.percent, 0);
+        assert!(summary.top_tracker.is_none());
+
+        record_site_visit_conn(&conn, "example.com");
+        let summary = summary_conn(&conn, 30);
+        assert_eq!(summary.blocked, 0);
+        assert_eq!(summary.percent, 0);
+        assert!(summary.top_tracker.is_none());
+    }
 }

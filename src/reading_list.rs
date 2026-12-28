@@ -12,7 +12,11 @@ fn db_path() -> PathBuf {
 
 impl ReadingList {
     pub fn new() -> rusqlite::Result<Self> {
-        let path = db_path();
+        Self::new_at(db_path())
+    }
+
+    pub fn new_at(path: impl AsRef<std::path::Path>) -> rusqlite::Result<Self> {
+        let path = path.as_ref();
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
@@ -73,5 +77,51 @@ impl ReadingList {
             Ok(rows) => rows.filter_map(|r| r.ok()).collect(),
             Err(_) => Vec::new(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::TempDir;
+
+    #[test]
+    fn adds_removes_and_lists_items() {
+        let dir = TempDir::new("reading-list");
+        let list = ReadingList::new_at(dir.path().join("reading_list.db")).unwrap();
+        assert!(!list.is_in_list(""));
+        assert!(!list.is_in_list("https://example.com"));
+        list.add("", Some("ignored"));
+        assert!(list.list_all().is_empty());
+
+        list.add("https://example.com", Some("Example"));
+        list.add("https://rust-lang.org", Some("Rust"));
+        assert!(list.is_in_list("https://example.com"));
+        assert_eq!(
+            list.list_all(),
+            vec![
+                (
+                    "https://rust-lang.org".to_string(),
+                    Some("Rust".to_string())
+                ),
+                (
+                    "https://example.com".to_string(),
+                    Some("Example".to_string())
+                ),
+            ]
+        );
+
+        list.add("https://example.com", Some("Updated"));
+        assert_eq!(list.list_all().len(), 2);
+        assert_eq!(
+            list.list_all()[0],
+            (
+                "https://example.com".to_string(),
+                Some("Updated".to_string())
+            )
+        );
+        list.remove("https://example.com");
+        assert!(!list.is_in_list("https://example.com"));
+        assert_eq!(list.list_all().len(), 1);
     }
 }

@@ -53,12 +53,6 @@ pub(crate) fn template_file(name: &str) -> std::path::PathBuf {
 
 /// Папка пользовательских данных внутри проекта.
 pub(crate) fn user_data_dir() -> std::path::PathBuf {
-    #[cfg(test)]
-    if let Ok(dir) = std::env::var("SERENGETI_TEST_DATA_DIR") {
-        if !dir.trim().is_empty() {
-            return std::path::PathBuf::from(dir);
-        }
-    }
     project_file("data")
 }
 

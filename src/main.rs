@@ -6,6 +6,9 @@ mod privacy;
 mod reading_list;
 mod settings;
 
+#[cfg(test)]
+mod test_support;
+
 pub(crate) use bookmarks::Bookmarks;
 pub(crate) use downloads::{DownloadStatus, Downloads};
 pub(crate) use gtk4::gdk::{self, Key};

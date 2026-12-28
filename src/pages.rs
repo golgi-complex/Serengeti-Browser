@@ -1099,3 +1099,41 @@ pub(crate) fn write_history_page(settings: &Settings, history: &History) {
     }
     let _ = std::fs::write(output_path, html);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn escapes_html_and_json() {
+        assert_eq!(
+            html_escape("</a> & 'x' \"y\""),
+            "&lt;/a&gt; &amp; &#39;x&#39; &quot;y&quot;"
+        );
+        assert_eq!(
+            json_string("a\"b\\c\n<&>"),
+            r#""a\"b\\c\n\u003c\u0026\u003e""#
+        );
+    }
+
+    #[test]
+    fn extracts_site_host_and_labels() {
+        assert_eq!(
+            site_host("https://www.example.com:8080/path"),
+            "www.example.com"
+        );
+        assert_eq!(site_host("not a url"), "");
+        assert_eq!(site_label(Some("  Title  "), "www.example.com"), "Title");
+        assert_eq!(site_label(None, "www.example.com"), "example.com");
+        assert_eq!(site_letter("", "example.com"), "E");
+        assert_eq!(site_letter("123", ""), "1");
+    }
+
+    #[test]
+    fn parses_form_fields() {
+        let fields = parse_form_fields("q=hello+world&lang=ru&empty=");
+        assert_eq!(fields.get("q").map(String::as_str), Some("hello world"));
+        assert_eq!(fields.get("lang").map(String::as_str), Some("ru"));
+        assert_eq!(fields.get("empty").map(String::as_str), Some(""));
+    }
+}

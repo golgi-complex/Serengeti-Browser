@@ -81,3 +81,34 @@ pub fn downloads_dir() -> PathBuf {
     let _ = std::fs::create_dir_all(&dir);
     dir
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tracks_download_lifecycle() {
+        let mut downloads = Downloads::new();
+        let first = downloads.add("first.iso".to_string(), PathBuf::from("/tmp/first.iso"));
+        let second = downloads.add("second.zip".to_string(), PathBuf::from("/tmp/second.zip"));
+        let third = downloads.add("third.bin".to_string(), PathBuf::from("/tmp/third.bin"));
+        assert_ne!(first, second);
+
+        downloads.update_progress(first, 0.5);
+        assert_eq!(downloads.get(first).unwrap().progress, 0.5);
+        downloads.mark_finished(first);
+        let finished = downloads.get(first).unwrap();
+        assert_eq!(finished.progress, 1.0);
+        assert!(finished.status == DownloadStatus::Completed);
+        downloads.mark_failed(second);
+        assert!(downloads.get(second).unwrap().status == DownloadStatus::Failed);
+
+        downloads.clear_finished();
+        assert!(downloads.get(first).is_none());
+        assert!(downloads.get(second).is_none());
+        assert!(downloads.get(third).is_some());
+
+        downloads.remove(third);
+        assert!(downloads.get(third).is_none());
+    }
+}

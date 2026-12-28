@@ -20,7 +20,11 @@ fn db_path() -> PathBuf {
 
 impl Bookmarks {
     pub fn new() -> rusqlite::Result<Self> {
-        let path = db_path();
+        Self::new_at(db_path())
+    }
+
+    pub fn new_at(path: impl AsRef<std::path::Path>) -> rusqlite::Result<Self> {
+        let path = path.as_ref();
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
@@ -387,16 +391,12 @@ fn strip_html_tags(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::TempDir;
 
     #[test]
     fn imports_netscape_html() {
-        let old_data_dir = std::env::var("SERENGETI_TEST_DATA_DIR").ok();
-        let dir = std::env::temp_dir().join(format!("serengeti-bookmarks-test-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        unsafe {
-                std::env::set_var("SERENGETI_TEST_DATA_DIR", &dir);
-        }
-        let bookmarks = Bookmarks::new().unwrap();
+        let dir = TempDir::new("bookmarks-import");
+        let bookmarks = Bookmarks::new_at(dir.path().join("bookmarks.db")).unwrap();
         let html = r#"<DT><A HREF="https://example.com/?a=1&amp;b=2">Example &amp; Co</A>
 <DT><A HREF='https://rust-lang.org/'>Rust</A>
 <DT><A HREF="javascript:alert(1)">Bad</A>
@@ -407,26 +407,12 @@ mod tests {
         assert!(imported.iter().any(|(url, title)| {
             url == "https://example.com/?a=1&b=2" && title.as_deref() == Some("Example & Co")
         }));
-        match old_data_dir {
-            Some(data_dir) => unsafe {
-                std::env::set_var("SERENGETI_TEST_DATA_DIR", data_dir);
-            },
-            None => unsafe {
-                std::env::remove_var("SERENGETI_TEST_DATA_DIR");
-            },
-        }
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn stores_folders_and_exports() {
-        let old_data_dir = std::env::var("SERENGETI_TEST_DATA_DIR").ok();
-        let dir = std::env::temp_dir().join(format!("serengeti-bookmarks-folders-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        unsafe {
-                std::env::set_var("SERENGETI_TEST_DATA_DIR", &dir);
-        }
-        let bookmarks = Bookmarks::new().unwrap();
+        let dir = TempDir::new("bookmarks-folders");
+        let bookmarks = Bookmarks::new_at(dir.path().join("bookmarks.db")).unwrap();
         assert!(bookmarks.add_record("https://example.com/", Some("Example"), "Работа"));
         assert!(bookmarks.add_record("https://rust-lang.org/", Some("Rust"), ""));
         assert_eq!(bookmarks.list_folders(), vec!["Работа".to_string()]);
@@ -439,15 +425,6 @@ mod tests {
         bookmarks.delete_folder("Учёба");
         assert!(bookmarks.list_folders().is_empty());
         assert_eq!(bookmarks.list_records().len(), 2);
-        match old_data_dir {
-            Some(data_dir) => unsafe {
-                std::env::set_var("SERENGETI_TEST_DATA_DIR", data_dir);
-            },
-            None => unsafe {
-                std::env::remove_var("SERENGETI_TEST_DATA_DIR");
-            },
-        }
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }
 

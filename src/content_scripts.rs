@@ -365,3 +365,30 @@ pub(crate) fn autofill_script(name: &str, email: &str, phone: &str, address: &st
         .replace("__PHONE__", &js_string_literal(phone))
         .replace("__ADDRESS__", &js_string_literal(address))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_text_replacements() {
+        let raw = "# comment\n\nfoo -> bar\n  a=>b \n x = y \n-> ignored\nempty =\n";
+        assert_eq!(
+            parse_text_replacements(raw),
+            vec![
+                ("foo".to_string(), "bar".to_string()),
+                ("a".to_string(), "b".to_string()),
+                ("x".to_string(), "y".to_string()),
+                ("empty".to_string(), String::new()),
+            ]
+        );
+    }
+
+    #[test]
+    fn escapes_js_string_literal() {
+        assert_eq!(
+            js_string_literal("a\"b\\c\n\t\u{2028}"),
+            "\"a\\\"b\\\\c\\n\\t\\u2028\""
+        );
+    }
+}

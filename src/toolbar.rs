@@ -851,3 +851,27 @@ pub(crate) fn find_status_label(window: &ApplicationWindow) -> Option<Label> {
         .child()
         .and_then(|child| find(child.upcast_ref::<gtk4::Widget>()))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn layout_roundtrip_and_sanitize() {
+        let mut layout = ToolbarLayout::default();
+        assert!(layout.set_membership("sidebar", true));
+        assert!(!layout.set_membership("sidebar", true));
+        assert!(layout.set_membership("share", true));
+        assert!(!layout.set_membership("unknown", true));
+        assert_eq!(layout.encode(), "left=sidebar;right=share");
+
+        let decoded = ToolbarLayout::decode("left=sidebar,bad,sidebar;right=share").unwrap();
+        assert_eq!(decoded.encode(), "left=sidebar;right=share");
+        assert!(ToolbarLayout::decode("").is_none());
+        assert!(ToolbarLayout::decode("garbage").is_none());
+
+        let mut moved = decoded;
+        moved.drop_item("share", Some(true), 0);
+        assert_eq!(moved.encode(), "left=share,sidebar;right=");
+    }
+}

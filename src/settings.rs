@@ -12,7 +12,11 @@ fn db_path() -> PathBuf {
 
 impl Settings {
     pub fn new() -> rusqlite::Result<Self> {
-        let path = db_path();
+        Self::new_at(db_path())
+    }
+
+    pub fn new_at(path: impl AsRef<std::path::Path>) -> rusqlite::Result<Self> {
+        let path = path.as_ref();
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
@@ -137,5 +141,78 @@ impl Settings {
         let _ = self
             .conn
             .execute("DELETE FROM settings WHERE key = ?1", rusqlite::params![key]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::TempDir;
+
+    #[test]
+    fn stores_values_and_prefixes() {
+        let dir = TempDir::new("settings-values");
+        let settings = Settings::new_at(dir.path().join("settings.db")).unwrap();
+        assert_eq!(settings.get("theme", "light"), "light");
+        settings.set("theme", "dark");
+        assert_eq!(settings.get("theme", "light"), "dark");
+
+        settings.set_int("font_size", 18);
+        assert_eq!(settings.get_int("font_size", 16), 18);
+        settings.set("font_size", "not-a-number");
+        assert_eq!(settings.get_int("font_size", 16), 16);
+
+        settings.set("perm:a", "allow");
+        settings.set("perm:b", "deny");
+        settings.set("other", "value");
+        assert_eq!(
+            settings.list_prefix("perm:"),
+            vec![
+                ("perm:a".to_string(), "allow".to_string()),
+                ("perm:b".to_string(), "deny".to_string()),
+            ]
+        );
+        settings.remove_prefix("perm:");
+        assert!(settings.list_prefix("perm:").is_empty());
+        assert_eq!(settings.get("other", ""), "value");
+        settings.remove("other");
+        assert_eq!(settings.get("other", "fallback"), "fallback");
+    }
+
+    #[test]
+    fn closed_tabs_keep_limit_and_deduplicate() {
+        let dir = TempDir::new("settings-closed-tabs");
+        let settings = Settings::new_at(dir.path().join("settings.db")).unwrap();
+        settings.add_closed_tab("", Some("ignored"));
+        for i in 0..21 {
+            settings.add_closed_tab(
+                &format!("https://example.com/{i}"),
+                Some(&format!("Title {i}")),
+            );
+        }
+        let tabs = settings.list_closed_tabs(100);
+        assert_eq!(tabs.len(), 20);
+        assert_eq!(
+            tabs[0],
+            (
+                "https://example.com/20".to_string(),
+                Some("Title 20".to_string())
+            )
+        );
+        assert!(!tabs.iter().any(|(url, _)| url == "https://example.com/0"));
+
+        settings.add_closed_tab("https://example.com/10", Some("Updated"));
+        let tabs = settings.list_closed_tabs(100);
+        assert_eq!(tabs.len(), 20);
+        assert_eq!(
+            tabs[0],
+            (
+                "https://example.com/10".to_string(),
+                Some("Updated".to_string())
+            )
+        );
+        assert_eq!(settings.list_closed_tabs(3).len(), 3);
+        settings.clear_closed_tabs();
+        assert!(settings.list_closed_tabs(10).is_empty());
     }
 }

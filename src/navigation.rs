@@ -331,3 +331,47 @@ pub(crate) fn page_suggested_filename(webview: &WebView, extension: &str) -> Str
     };
     format!("{}.{}", sanitize_filename(&base, "page"), extension)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn resolves_url_and_search_inputs() {
+        assert_eq!(url_from_input("", "google"), "");
+        assert_eq!(
+            url_from_input("  https://example.com/a b  ", "google"),
+            "https://example.com/a b"
+        );
+        assert_eq!(
+            url_from_input("example.com", "google"),
+            "https://example.com"
+        );
+        assert_eq!(
+            url_from_input("hello world", "google"),
+            "https://www.google.com/search?q=hello+world"
+        );
+        assert_eq!(
+            url_from_input("hello", "duckduckgo"),
+            "https://duckduckgo.com/?q=hello"
+        );
+        assert_eq!(
+            url_from_input("hello", "yandex"),
+            "https://yandex.ru/search/?text=hello"
+        );
+        assert_eq!(
+            url_from_input("hello", "bing"),
+            "https://www.bing.com/search?q=hello"
+        );
+    }
+
+    #[test]
+    fn sanitizes_filenames() {
+        assert_eq!(
+            sanitize_filename("  report:2026?.pdf  ", "download"),
+            "report_2026_.pdf"
+        );
+        assert_eq!(sanitize_filename("a/b\\c", "download"), "a_b_c");
+        assert_eq!(sanitize_filename("...", "download"), "download");
+    }
+}

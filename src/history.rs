@@ -12,7 +12,11 @@ fn db_path() -> PathBuf {
 
 impl History {
     pub fn new() -> rusqlite::Result<Self> {
-        let path = db_path();
+        Self::new_at(db_path())
+    }
+
+    pub fn new_at(path: impl AsRef<std::path::Path>) -> rusqlite::Result<Self> {
+        let path = path.as_ref();
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
@@ -149,5 +153,62 @@ impl History {
             .take(limit)
             .map(|(host, _, title)| (format!("https://{}/", host), title))
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::TempDir;
+
+    #[test]
+    fn records_filters_and_clears() {
+        let dir = TempDir::new("history-records");
+        let history = History::new_at(dir.path().join("history.db")).unwrap();
+        history.add("https://example.com/a", Some("A"));
+        history.add("https://example.com/b", Some("B"));
+        history.add("about:blank", Some("About"));
+        history.add("file:///tmp/page.html", Some("File"));
+        history.add("", Some("Empty"));
+
+        let recent = history.recent(10);
+        assert_eq!(recent.len(), 2);
+        assert_eq!(recent[0].0, "https://example.com/b");
+        assert_eq!(recent[0].1.as_deref(), Some("B"));
+        assert!(!recent[0].2.is_empty());
+
+        let records = history.recent_records(10);
+        assert_eq!(records.len(), 2);
+        history.remove_id(records[0].0);
+        assert_eq!(history.recent(10).len(), 1);
+        assert_eq!(history.recent(10)[0].0, "https://example.com/a");
+        history.clear();
+        assert!(history.recent(10).is_empty());
+    }
+
+    #[test]
+    fn top_sites_counts_and_orders() {
+        let dir = TempDir::new("history-top-sites");
+        let history = History::new_at(dir.path().join("history.db")).unwrap();
+        history.add("https://example.com/1", Some("First"));
+        history.add("https://other.org/1", Some("Other"));
+        history.add("https://example.com/2", Some("Second"));
+        history.add("not a url", None);
+
+        let top = history.top_sites(10);
+        assert_eq!(
+            top,
+            vec![
+                (
+                    "https://example.com/".to_string(),
+                    Some("Second".to_string())
+                ),
+                (
+                    "https://other.org/".to_string(),
+                    Some("Other".to_string())
+                ),
+            ]
+        );
+        assert_eq!(history.top_sites(1).len(), 1);
     }
 }
