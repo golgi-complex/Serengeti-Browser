@@ -4,7 +4,7 @@ pub(crate) fn project_root() -> &'static std::path::Path {
     static PROJECT_ROOT: OnceLock<std::path::PathBuf> = OnceLock::new();
     PROJECT_ROOT.get_or_init(|| {
         let is_project_root = |dir: &std::path::Path| {
-            dir.join("start_page.html").is_file()
+            dir.join("templates").join("start_page.html").is_file()
                 && dir.join("style.css").is_file()
                 && dir.join("style-dark.css").is_file()
         };
@@ -42,6 +42,12 @@ pub(crate) fn project_root() -> &'static std::path::Path {
 
 pub(crate) fn project_file(relative: impl AsRef<std::path::Path>) -> std::path::PathBuf {
     project_root().join(relative)
+}
+
+
+/// Путь к HTML-шаблону внутренней страницы в папке `templates/`.
+pub(crate) fn template_file(name: &str) -> std::path::PathBuf {
+    project_file("templates").join(name)
 }
 
 

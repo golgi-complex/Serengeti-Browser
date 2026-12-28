@@ -115,7 +115,7 @@ pub(crate) fn downloads_json(downloads: &Downloads) -> String {
 
 /// Генерирует внутреннюю страницу загрузок data/downloads.html внутри папки проекта.
 pub(crate) fn write_downloads_page(settings: &Settings, downloads: &Downloads) {
-    let template_path = project_file("downloads.html");
+    let template_path = template_file("downloads.html");
     let Ok(template) = std::fs::read_to_string(&template_path) else {
         return;
     };

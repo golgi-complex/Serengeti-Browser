@@ -608,7 +608,7 @@ pub(crate) fn write_start_page(
     reading_list: &ReadingList,
     settings: &Settings,
 ) {
-    let template_path = project_file("start_page.html");
+    let template_path = template_file("start_page.html");
     let Ok(template) = std::fs::read_to_string(&template_path) else {
         return;
     };
@@ -836,7 +836,7 @@ pub(crate) fn write_start_page(
 
 /// Генерирует внутреннюю страницу настроек data/settings.html внутри папки проекта.
 pub(crate) fn write_settings_page(settings: &Settings) {
-    let template_path = project_file("settings.html");
+    let template_path = template_file("settings.html");
     let Ok(template) = std::fs::read_to_string(&template_path) else {
         return;
     };
@@ -1063,7 +1063,7 @@ pub(crate) fn history_json(history: &History) -> String {
 
 /// Генерирует внутреннюю страницу менеджера закладок data/bookmarks.html внутри папки проекта.
 pub(crate) fn write_bookmarks_page(settings: &Settings, bookmarks: &Bookmarks) {
-    let template_path = project_file("bookmarks.html");
+    let template_path = template_file("bookmarks.html");
     let Ok(template) = std::fs::read_to_string(&template_path) else {
         return;
     };
@@ -1083,7 +1083,7 @@ pub(crate) fn write_bookmarks_page(settings: &Settings, bookmarks: &Bookmarks) {
 
 /// Генерирует внутреннюю страницу истории data/history.html внутри папки проекта.
 pub(crate) fn write_history_page(settings: &Settings, history: &History) {
-    let template_path = project_file("history.html");
+    let template_path = template_file("history.html");
     let Ok(template) = std::fs::read_to_string(&template_path) else {
         return;
     };
