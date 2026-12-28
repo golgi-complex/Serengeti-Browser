@@ -1,0 +1,1384 @@
+<!doctype html>
+<html lang="__LANG__" data-theme="__THEME__" data-transparency="__TRANSPARENCY__">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__PAGE_TITLE__</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --window-bg: #f2f2f7;
+      --content-top: #fafafc;
+      --sidebar-bg: rgba(233, 233, 240, 1);
+      --sidebar-border: rgba(0, 0, 0, 0.096);
+      --card: #ffffff;
+      --card-border: rgba(0, 0, 0, 0.072);
+      --row-separator: rgba(0, 0, 0, 0.084);
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --field: #ffffff;
+      --field-border: rgba(0, 0, 0, 0.156);
+      --accent: #007aff;
+      --accent-hover: #0071e3;
+      --active-bg: rgba(0, 122, 255, 0.156);
+      --active-text: #0071e3;
+      --hover-bg: rgba(0, 0, 0, 0.054);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      --save-bg: rgba(250, 250, 252, 1);
+      --switch-track: rgba(120, 120, 128, 0.24);
+      --switch-knob: #ffffff;
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --window-bg: #1e1e20;
+      --content-top: #242426;
+      --sidebar-bg: rgba(38, 38, 42, 1);
+      --sidebar-border: rgba(255, 255, 255, 0.096);
+      --card: #2c2c2e;
+      --card-border: rgba(255, 255, 255, 0.096);
+      --row-separator: rgba(255, 255, 255, 0.096);
+      --text: #f5f5f7;
+      --muted: #a1a1a6;
+      --field: rgba(255, 255, 255, 0.096);
+      --field-border: rgba(255, 255, 255, 0.18);
+      --accent: #0a84ff;
+      --accent-hover: #409cff;
+      --active-bg: rgba(10, 132, 255, 0.264);
+      --active-text: #64b5ff;
+      --hover-bg: rgba(255, 255, 255, 0.072);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.336);
+      --save-bg: rgba(30, 30, 32, 1);
+      --switch-track: rgba(120, 120, 128, 0.36);
+      --switch-knob: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--window-bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    .window {
+      display: flex;
+      height: 100vh;
+      min-height: 100vh;
+      background: linear-gradient(180deg, var(--content-top), var(--window-bg) 220px);
+    }
+
+    /* --- Боковая панель разделов --- */
+    .sidebar {
+      width: 236px;
+      flex: 0 0 236px;
+      height: 100%;
+      padding: 22px 12px 16px;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--sidebar-border);
+      overflow-y: auto;
+    }
+    .sidebar-title {
+      margin: 0 10px 2px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .sidebar-subtitle {
+      margin: 0 10px 14px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+    }
+    .search-box {
+      position: relative;
+      margin: 0 4px 14px;
+    }
+    .search-box svg {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+    #settings-search {
+      padding-left: 29px;
+      padding-right: 26px;
+      min-height: 30px;
+      border-radius: 8px;
+      background: var(--field);
+      border: 1px solid transparent;
+      font-size: 12.5px;
+    }
+    #settings-search:focus {
+      border-color: rgba(0, 122, 255, 0.9);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.24);
+    }
+    .search-clear {
+      position: absolute;
+      right: 5px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+    }
+    .search-clear.visible { display: block; }
+    .search-clear:hover { background: var(--hover-bg); color: var(--text); }
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .nav-group-label {
+      margin: 14px 10px 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .nav-group-label.hidden { display: none; }
+    .nav-item {
+      appearance: none;
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .nav-item svg {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 16px;
+      opacity: 0.864;
+    }
+    .nav-item:hover { background: var(--hover-bg); }
+    .nav-item.active {
+      background: var(--active-bg);
+      color: var(--active-text);
+    }
+    .nav-item.active svg { opacity: 1; }
+    .nav-item.hidden { display: none; }
+    .nav-empty {
+      display: none;
+      margin: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .nav-empty.visible { display: block; }
+
+    /* --- Область настроек --- */
+    .content {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .content-scroll {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 30px 40px 24px;
+    }
+    .panel {
+      display: none;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    .panel.active { display: block; }
+    .panel-title {
+      margin: 0 0 18px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .group-block { margin-bottom: 18px; }
+    .group-block.search-hidden { display: none; }
+    .group-label {
+      margin: 0 8px 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .group {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 12px 14px;
+      min-height: 50px;
+    }
+    .row + .row { border-top: 1px solid var(--row-separator); }
+    .row.stack {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .row.search-hidden { display: none; }
+    .row-text {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .row-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .row-desc {
+      margin-top: 2px;
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+    .row-control {
+      flex: 0 0 auto;
+      width: 190px;
+      max-width: 46%;
+    }
+    .row.stack .row-control { width: 100%; max-width: none; }
+
+    input, select {
+      width: 100%;
+      min-height: 32px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--field-border);
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+    input:focus, select:focus {
+      border-color: rgba(0, 122, 255, 0.9);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.24);
+    }
+    input[type="number"] { text-align: right; }
+    .row-control.checkbox {
+      width: auto;
+      max-width: none;
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* Переключатель в стиле macOS System Settings */
+    .switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 38px;
+      height: 22px;
+      flex: 0 0 38px;
+      cursor: pointer;
+    }
+    .switch input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      min-height: 0;
+      margin: 0;
+    }
+    .switch .track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--switch-track);
+      transition: background-color 150ms ease;
+    }
+    .switch .track::after {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--switch-knob);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+      transition: transform 150ms ease;
+    }
+    .switch input:checked + .track { background: var(--accent); }
+    .switch input:checked + .track::after { transform: translateX(16px); }
+    .switch input:focus-visible + .track { box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.32); }
+
+    button.secondary, a.secondary {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      width: 100%;
+      min-height: 30px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--field-border);
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 120ms ease;
+    }
+    button.secondary:hover, a.secondary:hover { background: var(--hover-bg); }
+    .link-row a { color: var(--accent); text-decoration: none; font-size: 12.5px; font-weight: 500; }
+    .link-row a:hover { text-decoration: underline; }
+
+    /* --- Раздел «О браузере» --- */
+    .about-hero {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 22px;
+      margin-bottom: 18px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+    .about-icon {
+      width: 64px;
+      height: 64px;
+      flex: 0 0 64px;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 30px;
+      font-weight: 700;
+      background: linear-gradient(145deg, #0a84ff, #0051d5);
+      box-shadow: 0 4px 12px rgba(0, 122, 255, 0.28);
+    }
+    .about-name {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .about-version-line {
+      margin-top: 2px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .about-copyright {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    /* --- Нижняя панель сохранения --- */
+    .save-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      padding: 10px 40px;
+      background: var(--save-bg);
+      border-top: 1px solid var(--sidebar-border);
+      backdrop-filter: blur(18px) saturate(180%);
+    }
+    html[data-transparency="off"] .save-bar {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    html[data-transparency="off"][data-theme="dark"] {
+      --field: #3a3a3c;
+    }
+    #status {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 16px;
+    }
+    button.save {
+      appearance: none;
+      border: none;
+      border-radius: 7px;
+      padding: 7px 16px;
+      min-height: 30px;
+      background: var(--accent);
+      color: #ffffff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 120ms ease;
+    }
+    button.save:hover { background: var(--accent-hover); }
+    button.save:active { transform: translateY(0.5px); }
+    .search-empty {
+      display: none;
+      max-width: 700px;
+      margin: 30px auto;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .search-empty.visible { display: block; }
+
+    @media (max-width: 680px) {
+      .window { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        flex: 0 0 auto;
+        height: auto;
+        padding: 14px 16px 10px;
+        border-right: none;
+        border-bottom: 1px solid var(--sidebar-border);
+      }
+      .sidebar-subtitle { margin-bottom: 10px; }
+      .nav { flex-direction: row; flex-wrap: wrap; }
+      .nav-item { width: auto; }
+      .nav-group-label { width: 100%; margin-top: 8px; }
+      .content-scroll { padding: 20px 18px; }
+      .save-bar { padding: 10px 18px; }
+      .row { align-items: flex-start; flex-direction: column; gap: 8px; }
+      .row-control { width: 100%; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="window">
+    <aside class="sidebar">
+      <h1 class="sidebar-title" data-i18n="title">Настройки</h1>
+      <div class="sidebar-subtitle">Serengeti</div>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>
+        </svg>
+        <input id="settings-search" type="search" autocomplete="off" spellcheck="false" placeholder="Поиск" aria-label="Поиск по настройкам">
+        <button class="search-clear" id="search-clear" type="button" aria-label="Очистить поиск">×</button>
+      </div>
+      <nav class="nav" id="settings-nav" aria-label="Разделы настроек">
+        <div class="nav-group-label" data-i18n="groupBasics">Браузер</div>
+        <button class="nav-item active" type="button" data-panel="general">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+          <span data-i18n="navGeneral">Общие</span>
+        </button>
+        <button class="nav-item" type="button" data-panel="tabs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M8 6V4h8v2"/></svg>
+          <span data-i18n="navTabs">Вкладки</span>
+        </button>
+        <button class="nav-item" type="button" data-panel="autofill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+          <span data-i18n="navAutofill">Автозаполнение</span>
+        </button>
+        <button class="nav-item" type="button" data-panel="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+          <span data-i18n="navSearch">Поиск</span>
+        </button>
+        <div class="nav-group-label" data-i18n="groupPrivacy">Безопасность</div>
+        <button class="nav-item" type="button" data-panel="security">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-2.8 8.2-7 10-4.2-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          <span data-i18n="navSecurity">Безопасность</span>
+        </button>
+        <button class="nav-item" type="button" data-panel="sites">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          <span data-i18n="navSites">Сайты</span>
+        </button>
+        <button class="nav-item" type="button" data-panel="addons">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.4L18 9l-4.2 1.6L12 15l-1.8-4.4L6 9l4.2-1.6L12 3z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9L18 15z"/></svg>
+          <span data-i18n="navAddons">Дополнения</span>
+        </button>
+        <div class="nav-group-label" data-i18n="groupAbout">Справка</div>
+        <button class="nav-item" type="button" data-panel="about">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          <span data-i18n="navAbout">О браузере</span>
+        </button>
+      </nav>
+      <div class="nav-empty" id="nav-empty" data-i18n="noResultsNav">Ничего не найдено</div>
+    </aside>
+
+    <main class="content">
+      <div class="content-scroll">
+        <div class="search-empty" id="search-empty" data-i18n="noResults">По вашему запросу настроек не найдено</div>
+
+        <!-- ОБЩИЕ -->
+        <section class="panel active" id="panel-general">
+          <h2 class="panel-title" data-i18n="panelGeneral">Общие</h2>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelStartup">Запуск</div>
+            <div class="group">
+              <div class="row stack">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="homeLabel">Домашняя страница</div>
+                  <div class="row-desc" data-i18n="homeHint">Оставьте пусто, чтобы открывать стартовую страницу</div>
+                </div>
+                <div class="row-control">
+                  <input id="home-page" type="text" spellcheck="false" autocomplete="off" placeholder="https://example.com" value="__HOME_PAGE__">
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="fontLabel">Размер шрифта по умолчанию</div>
+                  <div class="row-desc" data-i18n="fontHint">Применяется к новым вкладкам</div>
+                </div>
+                <div class="row-control">
+                  <input id="font-size" type="number" min="8" max="32" step="1" value="__FONT_SIZE__">
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelAppearance">Внешний вид</div>
+            <div class="group">
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="themeLabel">Тема оформления</div>
+                  <div class="row-desc" data-i18n="themeHint">Применится к браузеру и стартовой странице</div>
+                </div>
+                <div class="row-control">
+                  <select id="theme">
+                    <option value="auto" __SEL_THEME_AUTO__>Автоматически</option>
+                    <option value="light" __SEL_THEME_LIGHT__>Светлая</option>
+                    <option value="dark" __SEL_THEME_DARK__>Тёмная</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="transparencyLabel">Прозрачность</div>
+                  <div class="row-desc" data-i18n="transparencyHint">Размытие и полупрозрачные панели, меню и поповеры</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="transparency" type="checkbox" __CHK_TRANSPARENCY__><span class="track"></span></label></div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="langLabel">Язык интерфейса</div>
+                  <div class="row-desc" data-i18n="langHint">Изменится после сохранения</div>
+                </div>
+                <div class="row-control">
+                  <select id="language">
+                    <option value="ru" __SEL_LANG_RU__>Русский</option>
+                    <option value="en" __SEL_LANG_EN__>English</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelToolbar">Панель инструментов</div>
+            <div class="group">
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="toolbarSidebarLabel">Боковая панель</div>
+                  <div class="row-desc" data-i18n="toolbarSidebarHint">Показывать кнопку боковой панели</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="toolbar-show-sidebar" type="checkbox" __CHK_TOOLBAR_SIDEBAR__><span class="track"></span></label></div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="toolbarReaderLabel">Режим чтения</div>
+                  <div class="row-desc" data-i18n="toolbarReaderHint">Показывать кнопку режима чтения</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="toolbar-show-reader" type="checkbox" __CHK_TOOLBAR_READER__><span class="track"></span></label></div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="toolbarBookmarksLabel">Закладки</div>
+                  <div class="row-desc" data-i18n="toolbarBookmarksHint">Показывать кнопку добавления в закладки</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="toolbar-show-bookmarks" type="checkbox" __CHK_TOOLBAR_BOOKMARKS__><span class="track"></span></label></div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="toolbarReadingListLabel">Список для чтения</div>
+                  <div class="row-desc" data-i18n="toolbarReadingListHint">Показывать кнопку добавления в список для чтения</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="toolbar-show-reading-list" type="checkbox" __CHK_TOOLBAR_READING_LIST__><span class="track"></span></label></div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="toolbarSearchLabel">Поиск по странице</div>
+                  <div class="row-desc" data-i18n="toolbarSearchHint">Показывать кнопку поиска по странице</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="toolbar-show-search" type="checkbox" __CHK_TOOLBAR_SEARCH__><span class="track"></span></label></div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="toolbarDownloadsLabel">Загрузки</div>
+                  <div class="row-desc" data-i18n="toolbarDownloadsHint">Показывать кнопку загрузок</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="toolbar-show-downloads" type="checkbox" __CHK_TOOLBAR_DOWNLOADS__><span class="track"></span></label></div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="toolbarSettingsLabel">Настройки</div>
+                  <div class="row-desc" data-i18n="toolbarSettingsHint">Показывать кнопку настроек</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="toolbar-show-settings" type="checkbox" __CHK_TOOLBAR_SETTINGS__><span class="track"></span></label></div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="toolbarPrivateLabel">Приватное окно</div>
+                  <div class="row-desc" data-i18n="toolbarPrivateHint">Показывать кнопку нового приватного окна</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="toolbar-show-private" type="checkbox" __CHK_TOOLBAR_PRIVATE__><span class="track"></span></label></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ВКЛАДКИ -->
+        <section class="panel" id="panel-tabs">
+          <h2 class="panel-title" data-i18n="panelTabs">Вкладки</h2>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelTabBehavior">Поведение вкладок</div>
+            <div class="group">
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="tabOverviewLabel">Обзор вкладок</div>
+                  <div class="row-desc" data-i18n="tabOverviewHint">Сетка превью всех открытых вкладок доступна кнопкой обзора на панели инструментов</div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="tabClosedLabel">Недавно закрытые вкладки</div>
+                  <div class="row-desc" data-i18n="tabClosedHint">Хранятся локально и показываются на стартовой странице</div>
+                </div>
+                <div class="row-control">
+                  <button class="secondary" id="clear-closed-tabs" type="button" data-i18n="clearClosedTabs">Очистить список</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelTabPages">Страницы</div>
+            <div class="group">
+              <div class="row link-row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="historyPageLabel">История посещений</div>
+                  <div class="row-desc" data-i18n="historyPageHint">Отдельная страница с поиском и удалением записей</div>
+                </div>
+                <div class="row-control">
+                  <a class="secondary" href="__HISTORY_URI__" data-i18n="openHistory">Открыть историю</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- АВТОЗАПОЛНЕНИЕ -->
+        <section class="panel" id="panel-autofill">
+          <h2 class="panel-title" data-i18n="panelAutofill">Автозаполнение</h2>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelAutofillProfile">Профиль для автозаполнения</div>
+            <div class="group">
+              <div class="row stack">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="autofillNameLabel">Имя</div>
+                  <div class="row-desc" data-i18n="autofillProfileHint">Хранится локально и подставляется в формы командой «Заполнить форму»</div>
+                </div>
+                <div class="row-control">
+                  <input id="autofill-name" type="text" autocomplete="off" value="__AUTOFILL_NAME__">
+                </div>
+              </div>
+              <div class="row stack">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="autofillEmailLabel">Email</div>
+                </div>
+                <div class="row-control">
+                  <input id="autofill-email" type="text" autocomplete="off" value="__AUTOFILL_EMAIL__">
+                </div>
+              </div>
+              <div class="row stack">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="autofillPhoneLabel">Телефон</div>
+                </div>
+                <div class="row-control">
+                  <input id="autofill-phone" type="text" autocomplete="off" value="__AUTOFILL_PHONE__">
+                </div>
+              </div>
+              <div class="row stack">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="autofillAddressLabel">Адрес</div>
+                </div>
+                <div class="row-control">
+                  <input id="autofill-address" type="text" autocomplete="off" value="__AUTOFILL_ADDRESS__">
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelAutofillForms">Формы и пароли</div>
+            <div class="group">
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="autofillFormsLabel">Автозаполнение форм</div>
+                  <div class="row-desc" data-i18n="autofillFormsHint">Serengeti не сохраняет пароли и платёжные данные. WebKit может предлагать ранее введённые значения в пределах сайта.</div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="autofillClearLabel">Сохранённые данные сайтов</div>
+                  <div class="row-desc" data-i18n="autofillClearHint">Удаляет cookies, localStorage и IndexedDB, где сайты могут хранить введённые данные</div>
+                </div>
+                <div class="row-control">
+                  <button class="secondary" id="clear-site-data-autofill" type="button" data-i18n="clearSiteData">Очистить данные сайтов</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ПОИСК -->
+        <section class="panel" id="panel-search">
+          <h2 class="panel-title" data-i18n="panelSearch">Поиск</h2>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelSearchEngine">Поисковая система</div>
+            <div class="group">
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="searchLabel">Поисковик по умолчанию</div>
+                  <div class="row-desc" data-i18n="searchHint">Используется для запросов из адресной строки</div>
+                </div>
+                <div class="row-control">
+                  <select id="search-engine">
+                    <option value="google" __SEL_GOOGLE__>Google</option>
+                    <option value="duckduckgo" __SEL_DUCKDUCKGO__>DuckDuckGo</option>
+                    <option value="yandex" __SEL_YANDEX__>Yandex</option>
+                    <option value="bing" __SEL_BING__>Bing</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="searchSuggestLabel">Подсказки в адресной строке</div>
+                  <div class="row-desc" data-i18n="searchSuggestHint">Подсказки берутся только из локальных закладок и истории — без передачи введённого текста поисковику</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- БЕЗОПАСНОСТЬ -->
+        <section class="panel" id="panel-security">
+          <h2 class="panel-title" data-i18n="panelSecurity">Безопасность</h2>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelProtection">Защита соединений</div>
+            <div class="group">
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="httpsFirstLabel">HTTPS-First</div>
+                  <div class="row-desc" data-i18n="httpsFirstHint">Автоматически открывать сайты по HTTPS</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="https-first" type="checkbox" __CHK_HTTPS_FIRST__><span class="track"></span></label></div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="webrtcLabel">Запрещать WebRTC</div>
+                  <div class="row-desc" data-i18n="webrtcHint">Снижает риск утечки IP, но может нарушить видеозвонки</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="block-webrtc" type="checkbox" __CHK_BLOCK_WEBRTC__><span class="track"></span></label></div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="clipboardLabel">Ограничить доступ к буферу обмена</div>
+                  <div class="row-desc" data-i18n="clipboardHint">Запретить сайтам читать буфер обмена через JavaScript</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="restrict-clipboard" type="checkbox" __CHK_RESTRICT_CLIPBOARD__><span class="track"></span></label></div>
+              </div>
+            </div>
+          </div>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelTracking">Конфиденциальность</div>
+            <div class="group">
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="geolocationLabel">Разрешить доступ к местоположению</div>
+                  <div class="row-desc" data-i18n="geolocationHint">Если выключено, сайты не смогут получить геолокацию; при включении браузер спросит подтверждение</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="allow-geolocation" type="checkbox" __CHK_ALLOW_GEOLOCATION__><span class="track"></span></label></div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="thirdPartyLabel">Блокировать сторонние cookies</div>
+                  <div class="row-desc" data-i18n="thirdPartyHint">Не передавать cookies между разными сайтами</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="block-third-party-cookies" type="checkbox" __CHK_BLOCK_THIRD_PARTY_COOKIES__><span class="track"></span></label></div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="itpLabel">Intelligent Tracking Prevention</div>
+                  <div class="row-desc" data-i18n="itpHint">Ограничивать cross-site отслеживание средствами WebKit</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="itp-enabled" type="checkbox" __CHK_ITP_ENABLED__><span class="track"></span></label></div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="trackerLabel">Скрывать IP от известных трекеров</div>
+                  <div class="row-desc" data-i18n="trackerHint">Блокировать известные трекеры на сетевом уровне — они не получают ваш IP-адрес</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="tracker-blocking" type="checkbox" __CHK_TRACKER_BLOCKING__><span class="track"></span></label></div>
+              </div>
+            </div>
+          </div>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelCleanup">Очистка данных</div>
+            <div class="group">
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="clearExitLabel">Очищать данные при выходе</div>
+                  <div class="row-desc" data-i18n="clearExitHint">Удалять историю, cookies, кэш и данные сайтов при закрытии окна</div>
+                </div>
+                <div class="row-control checkbox"><label class="switch"><input id="clear-on-exit" type="checkbox" __CHK_CLEAR_ON_EXIT__><span class="track"></span></label></div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="permissionsLabel">Разрешения сайтов</div>
+                  <div class="row-desc" id="permissions-desc" data-permissions="__PERMISSIONS_COUNT__"></div>
+                </div>
+                <div class="row-control">
+                  <button class="secondary" id="clear-permissions" type="button" data-i18n="clearPermissions">Очистить разрешения</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- САЙТЫ -->
+        <section class="panel" id="panel-sites">
+          <h2 class="panel-title" data-i18n="panelSites">Сайты</h2>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelSiteData">Данные сайтов</div>
+            <div class="group">
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="siteDataLabel">Данные сайтов</div>
+                  <div class="row-desc" data-i18n="siteDataHint">Удалить cookies, кэш, localStorage, IndexedDB и service workers</div>
+                </div>
+                <div class="row-control">
+                  <button class="secondary" id="clear-site-data" type="button" data-i18n="clearSiteData">Очистить данные сайтов</button>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="historyClearLabel">История посещений</div>
+                  <div class="row-desc" data-i18n="historyClearHint">Удалить историю и недавно закрытые вкладки</div>
+                </div>
+                <div class="row-control">
+                  <button class="secondary" id="clear-history" type="button" data-i18n="clearHistory">Очистить историю</button>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="permissionsSiteLabel">Разрешения сайтов</div>
+                  <div class="row-desc" data-i18n="permissionsSiteHint">Камера, микрофон, геолокация и уведомления запрашиваются при обращении сайта</div>
+                </div>
+                <div class="row-control">
+                  <button class="secondary" id="clear-permissions-sites" type="button" data-i18n="clearPermissions">Очистить разрешения</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ДОПОЛНЕНИЯ -->
+        <section class="panel" id="panel-addons">
+          <h2 class="panel-title" data-i18n="panelAddons">Дополнения</h2>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelReader">Режим чтения</div>
+            <div class="group">
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="readerFontLabel">Размер текста</div>
+                  <div class="row-desc" data-i18n="readerFontHint">Размер шрифта статьи в Reader Mode (14–28 pt)</div>
+                </div>
+                <div class="row-control">
+                  <input id="reader-font-size" type="number" min="14" max="28" step="1" value="__READER_FONT_SIZE__">
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="readerThemeLabel">Тема статьи</div>
+                  <div class="row-desc" data-i18n="readerThemeHint">Цветовая схема страницы в режиме чтения</div>
+                </div>
+                <div class="row-control">
+                  <select id="reader-theme">
+                    <option value="auto" __SEL_READER_AUTO__>Как в браузере</option>
+                    <option value="light" __SEL_READER_LIGHT__>Светлая</option>
+                    <option value="sepia" __SEL_READER_SEPIA__>Сепия</option>
+                    <option value="dark" __SEL_READER_DARK__>Тёмная</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="readerWidthLabel">Ширина колонки</div>
+                  <div class="row-desc" data-i18n="readerWidthHint">Максимальная ширина текста статьи</div>
+                </div>
+                <div class="row-control">
+                  <select id="reader-width">
+                    <option value="narrow" __SEL_WIDTH_NARROW__>Узкая</option>
+                    <option value="medium" __SEL_WIDTH_MEDIUM__>Средняя</option>
+                    <option value="wide" __SEL_WIDTH_WIDE__>Широкая</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelTools">Инструменты</div>
+            <div class="group">
+              <div class="row link-row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="bookmarksManagerLabel">Менеджер закладок</div>
+                  <div class="row-desc" data-i18n="bookmarksManagerHint">Папки, поиск, редактирование и экспорт закладок</div>
+                </div>
+                <div class="row-control">
+                  <a class="secondary" href="__BOOKMARKS_URI__" data-i18n="openBookmarks">Открыть закладки</a>
+                </div>
+              </div>
+              <div class="row link-row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="downloadsPageLabel">Загрузки</div>
+                  <div class="row-desc" data-i18n="downloadsPageHint">Открыть файл, показать в папке или убрать из списка</div>
+                </div>
+                <div class="row-control">
+                  <a class="secondary" href="__DOWNLOADS_URI__" data-i18n="openDownloads">Открыть загрузки</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- О БРАУЗЕРЕ -->
+        <section class="panel" id="panel-about">
+          <h2 class="panel-title" data-i18n="panelAbout">О браузере</h2>
+          <div class="about-hero">
+            <div class="about-icon" aria-hidden="true">S</div>
+            <div class="about-info">
+              <div class="about-name">Serengeti</div>
+              <div class="about-version-line" data-i18n="aboutVersionLine">Версия 0.1.0 · Бета</div>
+              <div class="about-copyright">© 2026 c0mplex_g0lgi</div>
+            </div>
+          </div>
+          <div class="group-block">
+            <div class="group-label" data-i18n="labelAbout">Сведения о сборке</div>
+            <div class="group">
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="aboutVersionLabel">Версия</div>
+                </div>
+                <div class="row-desc" style="margin-top:0;" data-i18n="aboutVersionValue">0.1.0</div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="aboutChannelLabel">Канал обновлений</div>
+                </div>
+                <div class="row-desc" style="margin-top:0;" data-i18n="aboutChannelValue">Бета</div>
+              </div>
+              <div class="row">
+                <div class="row-text">
+                  <div class="row-title" data-i18n="aboutEngineLabel">Платформа</div>
+                </div>
+                <div class="row-desc" style="margin-top:0;">WebKitGTK 6 · GTK 4</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="save-bar">
+        <span id="status" role="status"></span>
+        <button id="save" class="save" type="button" data-i18n="save">Сохранить</button>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var lang = document.documentElement.lang === 'en' ? 'en' : 'ru';
+      var I18N = {
+        ru: {
+          title: 'Настройки',
+          groupBasics: 'Браузер',
+          groupPrivacy: 'Безопасность',
+          navGeneral: 'Общие', navTabs: 'Вкладки', navAutofill: 'Автозаполнение', navSearch: 'Поиск',
+          navSecurity: 'Безопасность', navSites: 'Сайты', navAddons: 'Дополнения',
+          panelGeneral: 'Общие', panelTabs: 'Вкладки', panelAutofill: 'Автозаполнение', panelSearch: 'Поиск',
+          panelSecurity: 'Безопасность', panelSites: 'Сайты', panelAddons: 'Дополнения',
+          labelStartup: 'Запуск', labelAppearance: 'Внешний вид', labelTabBehavior: 'Поведение вкладок', labelTabPages: 'Страницы',
+          labelAutofillForms: 'Формы и пароли', labelAutofillProfile: 'Профиль для автозаполнения', labelSearchEngine: 'Поисковая система', labelProtection: 'Защита соединений',
+          labelTracking: 'Конфиденциальность', labelCleanup: 'Очистка данных', labelSiteData: 'Данные сайтов',
+          labelReader: 'Режим чтения', labelTools: 'Инструменты',
+          homeLabel: 'Домашняя страница', homeHint: 'Оставьте пусто, чтобы открывать стартовую страницу',
+          searchLabel: 'Поисковик по умолчанию', searchHint: 'Используется для запросов из адресной строки',
+          fontLabel: 'Размер шрифта по умолчанию', fontHint: 'Применяется к новым вкладкам',
+          themeLabel: 'Тема оформления', themeHint: 'Применится к браузеру и стартовой странице',
+          themeAuto: 'Автоматически', themeLight: 'Светлая', themeDark: 'Тёмная',
+          transparencyLabel: 'Прозрачность', transparencyHint: 'Размытие и полупрозрачные панели, меню и поповеры',
+          labelToolbar: 'Панель инструментов',
+          toolbarSidebarLabel: 'Боковая панель', toolbarSidebarHint: 'Показывать кнопку боковой панели',
+          toolbarReaderLabel: 'Режим чтения', toolbarReaderHint: 'Показывать кнопку режима чтения',
+          toolbarBookmarksLabel: 'Закладки', toolbarBookmarksHint: 'Показывать кнопку добавления в закладки',
+          toolbarReadingListLabel: 'Список для чтения', toolbarReadingListHint: 'Показывать кнопку добавления в список для чтения',
+          toolbarSearchLabel: 'Поиск по странице', toolbarSearchHint: 'Показывать кнопку поиска по странице',
+          toolbarDownloadsLabel: 'Загрузки', toolbarDownloadsHint: 'Показывать кнопку загрузок',
+          toolbarSettingsLabel: 'Настройки', toolbarSettingsHint: 'Показывать кнопку настроек',
+          toolbarPrivateLabel: 'Приватное окно', toolbarPrivateHint: 'Показывать кнопку нового приватного окна',
+          langLabel: 'Язык интерфейса', langHint: 'Изменится после сохранения',
+          httpsFirstLabel: 'HTTPS-First', httpsFirstHint: 'Автоматически открывать сайты по HTTPS',
+          thirdPartyLabel: 'Блокировать сторонние cookies', thirdPartyHint: 'Не передавать cookies между разными сайтами',
+          itpLabel: 'Intelligent Tracking Prevention', itpHint: 'Ограничивать cross-site отслеживание средствами WebKit',
+          trackerLabel: 'Скрывать IP от известных трекеров', trackerHint: 'Блокировать известные трекеры на сетевом уровне — они не получают ваш IP-адрес',
+          geolocationLabel: 'Разрешить доступ к местоположению', geolocationHint: 'Если выключено, сайты не смогут получить геолокацию; при включении браузер спросит подтверждение',
+          webrtcLabel: 'Запрещать WebRTC', webrtcHint: 'Снижает риск утечки IP, но может нарушить видеозвонки',
+          clipboardLabel: 'Ограничить доступ к буферу обмена', clipboardHint: 'Запретить сайтам читать буфер обмена через JavaScript',
+          clearExitLabel: 'Очищать данные при выходе', clearExitHint: 'Удалять историю, cookies, кэш и данные сайтов при закрытии окна',
+          permissionsLabel: 'Разрешения сайтов', permissionsCount: 'Сохранено разрешений сайтов: {n}',
+          permissionsSiteLabel: 'Разрешения сайтов', permissionsSiteHint: 'Камера, микрофон, геолокация и уведомления запрашиваются при обращении сайта',
+          clearPermissions: 'Очистить разрешения', siteDataLabel: 'Данные сайтов',
+          siteDataHint: 'Удалить cookies, кэш, localStorage, IndexedDB и service workers', clearSiteData: 'Очистить данные сайтов',
+          historyClearLabel: 'История посещений', historyClearHint: 'Удалить историю и недавно закрытые вкладки', clearHistory: 'Очистить историю',
+          tabOverviewLabel: 'Обзор вкладок', tabOverviewHint: 'Сетка превью всех открытых вкладок доступна кнопкой обзора на панели инструментов',
+          tabClosedLabel: 'Недавно закрытые вкладки', tabClosedHint: 'Хранятся локально и показываются на стартовой странице', clearClosedTabs: 'Очистить список',
+          historyPageLabel: 'История посещений', historyPageHint: 'Отдельная страница с поиском и удалением записей', openHistory: 'Открыть историю',
+          autofillFormsLabel: 'Автозаполнение форм', autofillFormsHint: 'Serengeti не сохраняет пароли и платёжные данные. WebKit может предлагать ранее введённые значения в пределах сайта.',
+          autofillNameLabel: 'Имя', autofillEmailLabel: 'Email', autofillPhoneLabel: 'Телефон', autofillAddressLabel: 'Адрес',
+          autofillProfileHint: 'Хранится локально и подставляется в формы командой «Заполнить форму»',
+          autofillClearLabel: 'Сохранённые данные сайтов', autofillClearHint: 'Удаляет cookies, localStorage и IndexedDB, где сайты могут хранить введённые данные',
+          searchSuggestLabel: 'Подсказки в адресной строке', searchSuggestHint: 'Подсказки берутся только из локальных закладок и истории — без передачи введённого текста поисковику',
+          readerFontLabel: 'Размер текста', readerFontHint: 'Размер шрифта статьи в Reader Mode (14–28 pt)',
+          readerThemeLabel: 'Тема статьи', readerThemeHint: 'Цветовая схема страницы в режиме чтения',
+          readerThemeAuto: 'Как в браузере', readerThemeLight: 'Светлая', readerThemeSepia: 'Сепия', readerThemeDark: 'Тёмная',
+          readerWidthLabel: 'Ширина колонки', readerWidthHint: 'Максимальная ширина текста статьи',
+          widthNarrow: 'Узкая', widthMedium: 'Средняя', widthWide: 'Широкая',
+          bookmarksManagerLabel: 'Менеджер закладок', bookmarksManagerHint: 'Папки, поиск, редактирование и экспорт закладок', openBookmarks: 'Открыть закладки',
+          downloadsPageLabel: 'Загрузки', downloadsPageHint: 'Открыть файл, показать в папке или убрать из списка', openDownloads: 'Открыть загрузки',
+          groupAbout: 'Справка', navAbout: 'О браузере', panelAbout: 'О браузере',
+          aboutVersionLine: 'Версия 0.1.0 · Бета', labelAbout: 'Сведения о сборке',
+          aboutVersionLabel: 'Версия', aboutVersionValue: '0.1.0', aboutChannelLabel: 'Канал обновлений', aboutChannelValue: 'Бета',
+          aboutEngineLabel: 'Платформа',
+          noResults: 'По вашему запросу настроек не найдено', noResultsNav: 'Ничего не найдено',
+          searchPlaceholder: 'Поиск', cleared: 'Готово', save: 'Сохранить', saved: 'Сохранено'
+        },
+        en: {
+          title: 'Settings',
+          groupBasics: 'Browser',
+          groupPrivacy: 'Security',
+          navGeneral: 'General', navTabs: 'Tabs', navAutofill: 'AutoFill', navSearch: 'Search',
+          navSecurity: 'Security', navSites: 'Websites', navAddons: 'Add-ons',
+          panelGeneral: 'General', panelTabs: 'Tabs', panelAutofill: 'AutoFill', panelSearch: 'Search',
+          panelSecurity: 'Security', panelSites: 'Websites', panelAddons: 'Add-ons',
+          labelStartup: 'Startup', labelAppearance: 'Appearance', labelTabBehavior: 'Tab behavior', labelTabPages: 'Pages',
+          labelAutofillForms: 'Forms & Passwords', labelAutofillProfile: 'AutoFill Profile', labelSearchEngine: 'Search engine', labelProtection: 'Connection protection',
+          labelTracking: 'Privacy', labelCleanup: 'Data cleanup', labelSiteData: 'Website data',
+          labelReader: 'Reader Mode', labelTools: 'Tools',
+          homeLabel: 'Home page', homeHint: 'Leave empty to open Start Page',
+          searchLabel: 'Default search engine', searchHint: 'Used for searches from the address bar',
+          fontLabel: 'Default font size', fontHint: 'Applied to new tabs',
+          themeLabel: 'Theme', themeHint: 'Applied to the browser and Start Page',
+          themeAuto: 'Automatic', themeLight: 'Light', themeDark: 'Dark',
+          transparencyLabel: 'Transparency', transparencyHint: 'Blur and translucent panels, menus and popovers',
+          labelToolbar: 'Toolbar',
+          toolbarSidebarLabel: 'Sidebar', toolbarSidebarHint: 'Show the Sidebar button',
+          toolbarReaderLabel: 'Reader Mode', toolbarReaderHint: 'Show the Reader Mode button',
+          toolbarBookmarksLabel: 'Bookmarks', toolbarBookmarksHint: 'Show the Add Bookmark button',
+          toolbarReadingListLabel: 'Reading List', toolbarReadingListHint: 'Show the Add to Reading List button',
+          toolbarSearchLabel: 'Find on Page', toolbarSearchHint: 'Show the Find on Page button',
+          toolbarDownloadsLabel: 'Downloads', toolbarDownloadsHint: 'Show the Downloads button',
+          toolbarSettingsLabel: 'Settings', toolbarSettingsHint: 'Show the Settings button',
+          toolbarPrivateLabel: 'Private Window', toolbarPrivateHint: 'Show the New Private Window button',
+          langLabel: 'Interface language', langHint: 'Changes after saving',
+          httpsFirstLabel: 'HTTPS-First', httpsFirstHint: 'Automatically open sites over HTTPS',
+          thirdPartyLabel: 'Block third-party cookies', thirdPartyHint: 'Do not share cookies between different sites',
+          itpLabel: 'Intelligent Tracking Prevention', itpHint: 'Limit cross-site tracking using WebKit',
+          trackerLabel: 'Hide IP from known trackers', trackerHint: 'Block known trackers at the network level so they do not receive your IP address',
+          geolocationLabel: 'Allow Location Access', geolocationHint: 'When off, websites cannot request your location; when on, you will be asked to confirm',
+          webrtcLabel: 'Disable WebRTC', webrtcHint: 'Reduces IP leak risk but may break video calls',
+          clipboardLabel: 'Restrict clipboard access', clipboardHint: 'Prevent websites from reading the clipboard via JavaScript',
+          clearExitLabel: 'Clear data on exit', clearExitHint: 'Delete history, cookies, cache and site data when closing the window',
+          permissionsLabel: 'Site permissions', permissionsCount: 'Saved site permissions: {n}',
+          permissionsSiteLabel: 'Site permissions', permissionsSiteHint: 'Camera, microphone, location and notifications are requested when a site asks',
+          clearPermissions: 'Clear permissions', siteDataLabel: 'Website data',
+          siteDataHint: 'Delete cookies, cache, localStorage, IndexedDB and service workers', clearSiteData: 'Clear website data',
+          historyClearLabel: 'Browsing history', historyClearHint: 'Delete history and recently closed tabs', clearHistory: 'Clear history',
+          tabOverviewLabel: 'Tab overview', tabOverviewHint: 'Preview grid of all open tabs is available from the toolbar overview button',
+          tabClosedLabel: 'Recently closed tabs', tabClosedHint: 'Stored locally and shown on the Start Page', clearClosedTabs: 'Clear list',
+          historyPageLabel: 'Browsing history', historyPageHint: 'Dedicated page with search and per-entry deletion', openHistory: 'Open history',
+          autofillFormsLabel: 'Form AutoFill', autofillFormsHint: 'Serengeti does not store passwords or payment data. WebKit may suggest previously entered values within a site.',
+          autofillNameLabel: 'Name', autofillEmailLabel: 'Email', autofillPhoneLabel: 'Phone', autofillAddressLabel: 'Address',
+          autofillProfileHint: 'Stored locally and inserted into forms with the Fill Form command',
+          autofillClearLabel: 'Saved website data', autofillClearHint: 'Deletes cookies, localStorage and IndexedDB where sites may keep entered data',
+          searchSuggestLabel: 'Address bar suggestions', searchSuggestHint: 'Suggestions come only from local bookmarks and history — your text is not sent to the search engine',
+          readerFontLabel: 'Text size', readerFontHint: 'Reader Mode article font size (14–28 pt)',
+          readerThemeLabel: 'Article theme', readerThemeHint: 'Reading page color scheme',
+          readerThemeAuto: 'Match browser', readerThemeLight: 'Light', readerThemeSepia: 'Sepia', readerThemeDark: 'Dark',
+          readerWidthLabel: 'Column width', readerWidthHint: 'Maximum article text width',
+          widthNarrow: 'Narrow', widthMedium: 'Medium', widthWide: 'Wide',
+          bookmarksManagerLabel: 'Bookmarks manager', bookmarksManagerHint: 'Folders, search, editing and export of bookmarks', openBookmarks: 'Open bookmarks',
+          downloadsPageLabel: 'Downloads', downloadsPageHint: 'Open a file, reveal it in folder or remove it from the list', openDownloads: 'Open downloads',
+          groupAbout: 'About', navAbout: 'About Serengeti', panelAbout: 'About Serengeti',
+          aboutVersionLine: 'Version 0.1.0 · Beta', labelAbout: 'Build Details',
+          aboutVersionLabel: 'Version', aboutVersionValue: '0.1.0', aboutChannelLabel: 'Release Channel', aboutChannelValue: 'Beta',
+          aboutEngineLabel: 'Web engine',
+          noResults: 'No settings match your search', noResultsNav: 'Nothing found',
+          searchPlaceholder: 'Search', cleared: 'Done', save: 'Save', saved: 'Saved'
+        }
+      };
+
+      document.querySelectorAll('[data-i18n]').forEach(function (el) {
+        var key = el.getAttribute('data-i18n');
+        if (I18N[lang] && I18N[lang][key]) el.textContent = I18N[lang][key];
+      });
+      var searchInput = document.getElementById('settings-search');
+      if (searchInput) {
+        searchInput.placeholder = I18N[lang].searchPlaceholder;
+        searchInput.setAttribute('aria-label', I18N[lang].searchPlaceholder);
+      }
+
+      var permissionsDesc = document.getElementById('permissions-desc');
+      if (permissionsDesc) {
+        var permissionsCount = permissionsDesc.getAttribute('data-permissions') || '0';
+        permissionsDesc.textContent = I18N[lang].permissionsCount.replace('{n}', permissionsCount);
+      }
+
+      function localizeSelect(id, prefix) {
+        var select = document.getElementById(id);
+        if (!select) return;
+        Array.prototype.forEach.call(select.options, function (opt) {
+          var key = prefix + opt.value.charAt(0).toUpperCase() + opt.value.slice(1);
+          if (I18N[lang][key]) opt.textContent = I18N[lang][key];
+        });
+      }
+      localizeSelect('theme', 'theme');
+      localizeSelect('reader-theme', 'readerTheme');
+      localizeSelect('reader-width', 'width');
+
+      var navItems = Array.prototype.slice.call(document.querySelectorAll('.nav-item'));
+      var panels = Array.prototype.slice.call(document.querySelectorAll('.panel'));
+      var searchClear = document.getElementById('search-clear');
+      var navEmpty = document.getElementById('nav-empty');
+      var searchEmpty = document.getElementById('search-empty');
+      var activePanel = 'general';
+
+      function activatePanel(target) {
+        activePanel = target;
+        navItems.forEach(function (b) {
+          var active = b.getAttribute('data-panel') === target;
+          b.classList.toggle('active', active);
+          if (active) b.setAttribute('aria-current', 'page');
+          else b.removeAttribute('aria-current');
+        });
+        panels.forEach(function (p) {
+          p.classList.toggle('active', p.id === 'panel-' + target);
+        });
+      }
+
+      navItems.forEach(function (item) {
+        item.addEventListener('click', function () {
+          if (searchInput && searchInput.value.trim() !== '') {
+            searchInput.value = '';
+            applySearch('');
+          }
+          activatePanel(item.getAttribute('data-panel'));
+        });
+      });
+
+      function applySearch(raw) {
+        var query = raw.trim().toLowerCase();
+        var searching = query.length > 0;
+        document.body.classList.toggle('searching', searching);
+        if (searchClear) searchClear.classList.toggle('visible', searching);
+
+        var visiblePanels = 0;
+        panels.forEach(function (panel) {
+          var hasVisibleRows = false;
+          var blocks = Array.prototype.slice.call(panel.querySelectorAll('.group-block'));
+          blocks.forEach(function (block) {
+            var rows = Array.prototype.slice.call(block.querySelectorAll('.row'));
+            var blockHasMatch = false;
+            rows.forEach(function (row) {
+              var text = row.textContent.toLowerCase();
+              var match = !searching || text.indexOf(query) !== -1;
+              row.classList.toggle('search-hidden', !match);
+              if (match) blockHasMatch = true;
+            });
+            block.classList.toggle('search-hidden', !blockHasMatch);
+            if (blockHasMatch) hasVisibleRows = true;
+          });
+          if (searching) {
+            var matchPanel = hasVisibleRows;
+            panel.classList.toggle('active', matchPanel);
+            if (matchPanel) visiblePanels += 1;
+          }
+        });
+
+        if (!searching) {
+          panels.forEach(function (panel) {
+            panel.classList.remove('search-hidden');
+            var rows = panel.querySelectorAll('.row');
+            for (var i = 0; i < rows.length; i++) rows[i].classList.remove('search-hidden');
+            var blocks = panel.querySelectorAll('.group-block');
+            for (var j = 0; j < blocks.length; j++) blocks[j].classList.remove('search-hidden');
+          });
+          navItems.forEach(function (item) { item.classList.remove('hidden'); });
+          Array.prototype.forEach.call(document.querySelectorAll('.nav-group-label'), function (label) {
+            label.classList.remove('hidden');
+          });
+          navEmpty.classList.remove('visible');
+          searchEmpty.classList.remove('visible');
+          activatePanel(activePanel);
+        } else {
+          navItems.forEach(function (item) {
+            var target = item.getAttribute('data-panel');
+            var panel = document.getElementById('panel-' + target);
+            var has = panel && panel.classList.contains('active');
+            item.classList.toggle('hidden', !has);
+          });
+          Array.prototype.forEach.call(document.querySelectorAll('.nav-group-label'), function (label) {
+            var hasVisible = false;
+            var next = label.nextElementSibling;
+            while (next && next.classList.contains('nav-item')) {
+              if (!next.classList.contains('hidden')) hasVisible = true;
+              next = next.nextElementSibling;
+            }
+            label.classList.toggle('hidden', !hasVisible);
+          });
+          navEmpty.classList.toggle('visible', visiblePanels === 0);
+          searchEmpty.classList.toggle('visible', visiblePanels === 0);
+        }
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', function () { applySearch(searchInput.value); });
+        searchInput.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') {
+            searchInput.value = '';
+            applySearch('');
+            searchInput.blur();
+          }
+        });
+      }
+      if (searchClear) {
+        searchClear.addEventListener('click', function () {
+          if (searchInput) {
+            searchInput.value = '';
+            applySearch('');
+            searchInput.focus();
+          }
+        });
+      }
+
+      function postToBrowser(message) {
+        try {
+          if (window.webkit && window.webkit.messageHandlers &&
+              window.webkit.messageHandlers.serengeti) {
+            window.webkit.messageHandlers.serengeti.postMessage(message);
+          }
+        } catch (e) {}
+      }
+
+      var saveBtn = document.getElementById('save');
+      var status = document.getElementById('status');
+      saveBtn.addEventListener('click', function () {
+        var fontInput = document.getElementById('font-size');
+        var font = parseInt(fontInput.value, 10);
+        if (!isFinite(font)) font = 16;
+        font = Math.max(8, Math.min(32, font));
+        fontInput.value = String(font);
+
+        var readerFontInput = document.getElementById('reader-font-size');
+        var readerFont = parseInt(readerFontInput.value, 10);
+        if (!isFinite(readerFont)) readerFont = 18;
+        readerFont = Math.max(14, Math.min(28, readerFont));
+        readerFontInput.value = String(readerFont);
+
+        var params = new URLSearchParams();
+        params.set('home_page', document.getElementById('home-page').value);
+        params.set('search_engine', document.getElementById('search-engine').value);
+        params.set('font_size', String(font));
+        params.set('language', document.getElementById('language').value);
+        params.set('theme', document.getElementById('theme').value);
+        params.set('reader_font_size', String(readerFont));
+        params.set('reader_theme', document.getElementById('reader-theme').value);
+        params.set('reader_width', document.getElementById('reader-width').value);
+        params.set('autofill_name', document.getElementById('autofill-name').value);
+        params.set('autofill_email', document.getElementById('autofill-email').value);
+        params.set('autofill_phone', document.getElementById('autofill-phone').value);
+        params.set('autofill_address', document.getElementById('autofill-address').value);
+        ['https-first', 'block-third-party-cookies', 'itp-enabled', 'tracker-blocking',
+         'allow-geolocation', 'block-webrtc', 'restrict-clipboard', 'clear-on-exit', 'transparency',
+         'toolbar-show-sidebar', 'toolbar-show-reader', 'toolbar-show-bookmarks', 'toolbar-show-reading-list',
+         'toolbar-show-search', 'toolbar-show-downloads', 'toolbar-show-settings',
+         'toolbar-show-private'].forEach(function (id) {
+          var field = document.getElementById(id);
+          var key = id.replace(/-/g, '_');
+          params.set(key, field && field.checked ? '1' : '0');
+        });
+        postToBrowser('save-settings:' + params.toString());
+        status.textContent = I18N[lang].saved;
+      });
+
+      var transparencySwitch = document.getElementById('transparency');
+      if (transparencySwitch) {
+        transparencySwitch.addEventListener('change', function () {
+          postToBrowser('set-transparency:' + (transparencySwitch.checked ? '1' : '0'));
+          status.textContent = I18N[lang].saved;
+        });
+      }
+
+      ['toolbar-show-sidebar', 'toolbar-show-reader', 'toolbar-show-bookmarks', 'toolbar-show-reading-list',
+       'toolbar-show-search', 'toolbar-show-downloads', 'toolbar-show-settings',
+       'toolbar-show-private'].forEach(function (inputId) {
+        var field = document.getElementById(inputId);
+        if (!field) return;
+        field.addEventListener('change', function () {
+          var toolId = inputId.replace('toolbar-show-', '').replace(/-/g, '_');
+          postToBrowser('set-toolbar:' + toolId + ':' + (field.checked ? '1' : '0'));
+          status.textContent = I18N[lang].saved;
+        });
+      });
+
+      function bindClear(ids, message) {
+        ids.forEach(function (id) {
+          var button = document.getElementById(id);
+          if (!button) return;
+          button.addEventListener('click', function () {
+            postToBrowser(message);
+            status.textContent = I18N[lang].cleared;
+          });
+        });
+      }
+      bindClear(['clear-permissions', 'clear-permissions-sites'], 'clear-permissions');
+      bindClear(['clear-site-data', 'clear-site-data-autofill'], 'clear-site-data');
+      bindClear(['clear-history'], 'clear-history');
+      bindClear(['clear-closed-tabs'], 'clear-closed-tabs');
+    })();
+  </script>
+</body>
+</html>
