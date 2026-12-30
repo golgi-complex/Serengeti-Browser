@@ -1,10 +1,30 @@
 [package]
 name = "serengeti"
-version = "0.1.0"
-edition = "2024"
+version = "2.0.0"
+edition = "2021"
+description = "Serengeti — браузер на движке WebKit и языке Rust"
+license = "MIT"
+
+[[bin]]
+name = "serengeti"
+path = "src/main.rs"
 
 [dependencies]
-gtk4 = { version = "0.11.5", features = ["v4_10"] }
-rusqlite = "0.44.0"
-url = "2.5.9"
-webkit6 = { version = "0.6.1", features = ["v2_42"] }
+gtk = { package = "gtk4", version = "0.11", features = ["v4_10"] }
+gdk = { package = "gdk4", version = "0.11" }
+gdk-pixbuf = "0.22"
+gio = "0.22"
+glib = "0.22"
+webkit = { package = "webkit6", version = "0.6", features = ["v2_42", "v2_52"] }
+soup = { package = "soup3", version = "0.9" }
+serde_json = "1"
+base64 = "0.22"
+sha1 = "0.10"
+url = "2"
+percent-encoding = "2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

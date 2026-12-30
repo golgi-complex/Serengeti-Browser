@@ -1,0 +1,447 @@
+/*
+ * WebKitGTK host adjustments + frosted-glass backdrops.
+ *
+ * The shell WebView is a transparent full-window layer above native content
+ * WebViews. CSS backdrop-filter cannot sample native widgets underneath, so
+ * the Rust host snapshots the active page, blurs it on a worker thread and
+ * sends two variants to the shell: a strong blur (~30px, matching the 24–42px
+ * backdrop-filter values from the Chromium styles) and a soft blur (~10px for
+ * modal/drop overlays). Every glass surface uses the same tint colors, alpha
+ * values, hover/focus states, borders, spacing and shadows as the Chromium CSS.
+ */
+
+html, body, #app, #window-frame, #ambient, #content {
+  background: transparent !important;
+}
+
+:root {
+  --sg-backdrop: linear-gradient(transparent, transparent);
+  --sg-backdrop-soft: linear-gradient(transparent, transparent);
+  --sg-backdrop-a: linear-gradient(transparent, transparent);
+  --sg-backdrop-b: linear-gradient(transparent, transparent);
+  --sg-band-a: linear-gradient(transparent, transparent);
+  --sg-band-b: linear-gradient(transparent, transparent);
+  --sg-band-h: 120px;
+  --sg-shift-a: 0px;
+  --sg-shift-b: 0px;
+  --sg-crossfade-ms: 28ms;
+  --sg-bw: 100vw;
+  --sg-bh: 100vh;
+}
+
+.window-frame {
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.34), 0 8px 22px rgba(0, 0, 0, 0.2), 0 0 0 0.5px rgba(0, 0, 0, 0.3);
+}
+
+.ambient.page-tinted {
+  background: transparent !important;
+}
+
+.content,
+.content.with-sidebar,
+.content.below-chrome {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+.tab-view,
+.tab-view.active,
+.tab-view webview,
+.sg-webview {
+  display: none !important;
+  background: transparent !important;
+}
+
+.app.is-private .content,
+.app.is-private .window-frame {
+  background: transparent !important;
+}
+
+/* Smooth crossfade of the page snapshot on the top strip and sidebar. Each
+   snapshot is written to the hidden layer first, then opacity swaps over ~32ms
+   (matching the ~30 fps snapshot cadence), so scrolling changes blur fluidly
+   instead of jumping. The tint is baked into each layer: the JPEG backdrop is
+   opaque, so the blend stays single-tinted. */
+.chrome-glass,
+.sidebar {
+  background-image: none !important;
+}
+.chrome-glass::before,
+.chrome-glass::after,
+.sidebar::before,
+.sidebar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background-repeat: no-repeat !important;
+  background-size: var(--sg-bw) var(--sg-bh) !important;
+  background-position: var(--sg-bx, 0px) var(--sg-by, 0px) !important;
+  opacity: 0;
+  will-change: opacity;
+  transition: opacity var(--sg-crossfade-ms, 28ms) cubic-bezier(0.25, 0.7, 0.35, 1);
+}
+.chrome-glass::before,
+.sidebar::before {
+  background-image:
+    linear-gradient(
+      rgba(var(--sg-tint-rgb), var(--sg-tint-alpha)),
+      rgba(var(--sg-tint-rgb), var(--sg-tint-alpha))
+    ),
+    var(--sg-backdrop-a) !important;
+}
+.chrome-glass::after,
+.sidebar::after {
+  background-image:
+    linear-gradient(
+      rgba(var(--sg-tint-rgb), var(--sg-tint-alpha)),
+      rgba(var(--sg-tint-rgb), var(--sg-tint-alpha))
+    ),
+    var(--sg-backdrop-b) !important;
+}
+html.sg-backdrop-front-a .chrome-glass::before,
+html.sg-backdrop-front-a .sidebar::before {
+  opacity: 1;
+}
+html.sg-backdrop-front-b .chrome-glass::after,
+html.sg-backdrop-front-b .sidebar::after {
+  opacity: 1;
+}
+/* Top-strip ("band") snapshots cover only the chrome strip and use their own
+   height while sharing the same crossfade slots and positioning. */
+.chrome-glass {
+  overflow: hidden !important;
+}
+/* Regular sites render the real-time top strip blur inside the page itself
+   (native CSS backdrop-filter); the shell only contributes the glass tint. */
+html.sg-native-glass.sg-page-blur .chrome-glass::before,
+html.sg-native-glass.sg-page-blur .chrome-glass::after {
+  opacity: 0 !important;
+  transition: none !important;
+}
+/* With the native in-page blur active the shell must not paint a backdrop
+   image over the page: keep only the translucent glass tint. */
+html.sg-native-glass.sg-page-blur .chrome-glass {
+  background-image:
+    linear-gradient(
+      rgba(var(--sg-tint-rgb), var(--sg-tint-alpha)),
+      rgba(var(--sg-tint-rgb), var(--sg-tint-alpha))
+    ) !important;
+}
+html.sg-backdrop-band .chrome-glass::before,
+html.sg-backdrop-band .chrome-glass::after {
+  bottom: auto;
+  height: calc(100% + var(--sg-band-max-shift, 0px));
+  background-position: var(--sg-bx, 0px) var(--sg-by, 0px) !important;
+  will-change: transform;
+}
+html.sg-backdrop-band .chrome-glass::before {
+  background-image:
+    linear-gradient(
+      rgba(var(--sg-tint-rgb), var(--sg-tint-alpha)),
+      rgba(var(--sg-tint-rgb), var(--sg-tint-alpha))
+    ),
+    var(--sg-band-a) !important;
+  background-size: var(--sg-bw) var(--sg-band-h) !important;
+  transform: translate3d(0, calc(0px - var(--sg-shift-a, 0px)), 0);
+}
+html.sg-backdrop-band .chrome-glass::after {
+  background-image:
+    linear-gradient(
+      rgba(var(--sg-tint-rgb), var(--sg-tint-alpha)),
+      rgba(var(--sg-tint-rgb), var(--sg-tint-alpha))
+    ),
+    var(--sg-band-b) !important;
+  background-size: var(--sg-bw) var(--sg-band-h) !important;
+  transform: translate3d(0, calc(0px - var(--sg-shift-b, 0px)), 0);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Shared frosted-glass surface                                               */
+/* -------------------------------------------------------------------------- */
+
+.chrome-glass,
+.glass-capsule,
+.address-shell,
+.menubar,
+.tabstrip-wrap[data-layout='separate'],
+.tab-pill,
+.tab-add-button,
+.topic-chip,
+.favorites-bar,
+.find-bar,
+.menu,
+.popover,
+.suggestions-panel,
+.sidebar,
+.tab-overview-backdrop,
+.modal-layer,
+.status-pill,
+.zoom-hud,
+.toast,
+.drop-overlay {
+  --sg-tint-rgb: var(--glass-rgb);
+  --sg-tint-alpha: var(--glass-alpha);
+  /* Native backdrop-filter cannot see the page WebViews; the Rust backdrop
+     image replaces it for these surfaces. Small shell-only overlays such as
+     .tab-overview-done keep their native backdrop-filter. */
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: rgba(var(--sg-tint-rgb), var(--sg-tint-alpha)) !important;
+  background-image:
+    linear-gradient(
+      rgba(var(--sg-tint-rgb), var(--sg-tint-alpha)),
+      rgba(var(--sg-tint-rgb), var(--sg-tint-alpha))
+    ),
+    var(--sg-backdrop) !important;
+  background-repeat: no-repeat !important;
+  background-size: var(--sg-bw) var(--sg-bh) !important;
+  background-position: var(--sg-bx, 0px) var(--sg-by, 0px) !important;
+}
+
+/* Tint alphas are tuned for the stacked WebKit backdrop: the frosted image is
+   painted once by .chrome-glass and child surfaces inside the top strip only
+   add a translucent tint, so active/inactive tabs, capsules, the address field
+   and the menu bar all show the blurred page with comparable strength. */
+.chrome-glass {
+  --sg-tint-rgb: var(--glass-rgb);
+  --sg-tint-alpha: calc(var(--glass-alpha) * 0.58);
+}
+.app.is-private .chrome-glass {
+  --sg-tint-rgb: 56, 42, 72;
+  --sg-tint-alpha: calc(min(1, var(--glass-alpha) * 0.58 + 0.02));
+}
+
+/* Surfaces inside the top chrome strip sit on .chrome-glass: they only add a
+   translucent tint instead of repainting the backdrop image underneath. */
+.glass-capsule,
+.address-shell,
+.menubar,
+.tabstrip-wrap[data-layout='separate'],
+.tab-pill,
+.tab-add-button,
+.topic-chip,
+.favorites-bar {
+  background-image: none !important;
+  background-size: auto !important;
+  background-position: 0 0 !important;
+}
+
+.glass-capsule {
+  --sg-tint-rgb: var(--glass-rgb);
+  /* Transparency reduced by 20%: alpha = 1 - (1 - previous) * 0.8 */
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.416);
+}
+
+.address-shell {
+  --sg-tint-rgb: var(--glass-rgb);
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.544);
+}
+.address-shell:hover {
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.624);
+}
+.address-shell.focused {
+  --sg-tint-rgb: var(--panel-rgb);
+  --sg-tint-alpha: 0.888;
+}
+.app.is-private .glass-capsule {
+  --sg-tint-rgb: 78, 56, 100;
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.416);
+}
+.app.is-private .address-shell {
+  --sg-tint-rgb: 78, 56, 100;
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.544);
+}
+.app.is-private .address-shell:hover {
+  --sg-tint-rgb: 88, 64, 112;
+  --sg-tint-alpha: calc(min(1, 0.232 + var(--glass-alpha) * 0.624));
+}
+.app.is-private .address-shell.focused {
+  --sg-tint-rgb: 88, 64, 112;
+  --sg-tint-alpha: 0.888;
+}
+
+.menubar {
+  --sg-tint-rgb: var(--glass-rgb);
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.56);
+}
+
+.tabstrip-wrap[data-layout='separate'] {
+  --sg-tint-rgb: var(--glass-rgb);
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.304);
+}
+.topic-chip {
+  --sg-tint-rgb: var(--glass-rgb);
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.24);
+}
+.topic-chip:hover {
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.352);
+}
+.topic-chip.active {
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.416);
+}
+.tab-pill {
+  --sg-tint-rgb: var(--glass-rgb);
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.24);
+}
+.tab-pill:hover {
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.352);
+}
+.tab-pill.active {
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.416);
+}
+.tabstrip-wrap[data-layout='separate'] .tab-pill.active {
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.448);
+}
+.tab-add-button {
+  --sg-tint-rgb: var(--glass-rgb);
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.208);
+}
+.tab-add-button:hover {
+  --sg-tint-alpha: calc(0.2 + var(--glass-alpha) * 0.384);
+}
+
+.favorites-bar {
+  --sg-tint-rgb: var(--glass-rgb);
+  --sg-tint-alpha: calc(var(--glass-alpha) * 0.32);
+}
+
+.sidebar {
+  --sg-tint-rgb: var(--sidebar-rgb);
+  --sg-tint-alpha: calc(min(1, var(--glass-alpha) * 0.78 + 0.08));
+}
+
+.find-bar {
+  --sg-tint-rgb: var(--panel-rgb);
+  --sg-tint-alpha: 0.78;
+}
+.menu,
+.popover {
+  --sg-tint-rgb: var(--panel-rgb);
+  --sg-tint-alpha: 0.68;
+}
+.suggestions-panel {
+  --sg-tint-rgb: var(--panel-rgb);
+  --sg-tint-alpha: 0.68;
+}
+.status-pill {
+  --sg-tint-rgb: var(--panel-rgb);
+  --sg-tint-alpha: 0.76;
+}
+.zoom-hud {
+  --sg-tint-rgb: var(--panel-rgb);
+  --sg-tint-alpha: 0.78;
+}
+
+.toast {
+  --sg-tint-rgb: 30, 30, 34;
+  --sg-tint-alpha: 0.82;
+}
+
+/* Tab overview: original dark blue/black veil over the strongly blurred page. */
+.tab-overview-backdrop {
+  --sg-tint-rgb: 14, 14, 21;
+  --sg-tint-alpha: 0.8;
+  background-image:
+    radial-gradient(1200px 700px at 20% 0%, rgba(44, 52, 86, 0.82), transparent 62%),
+    linear-gradient(rgba(14, 14, 21, 0.8), rgba(14, 14, 21, 0.8)),
+    var(--sg-backdrop) !important;
+  background-repeat: no-repeat !important;
+  background-size: var(--sg-bw) var(--sg-bh) !important;
+  background-position: var(--sg-bx, 0px) var(--sg-by, 0px) !important;
+}
+
+/* These two use a lighter blur (10px / 8px) in Chromium. */
+.modal-layer {
+  --sg-tint-rgb: 0, 0, 0;
+  --sg-tint-alpha: 0.3;
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
+    var(--sg-backdrop-soft) !important;
+}
+.drop-overlay {
+  --sg-tint-rgb: 10, 124, 255;
+  --sg-tint-alpha: 0.14;
+  background-image:
+    linear-gradient(rgba(10, 124, 255, 0.14), rgba(10, 124, 255, 0.14)),
+    var(--sg-backdrop-soft) !important;
+}
+
+
+/* -------------------------------------------------------------------------- */
+/* Native real-time guest blur active                                         */
+/* -------------------------------------------------------------------------- */
+/* The active guest page paints blur layers with CSS backdrop-filter behind
+   every visible shell glass surface; the shell keeps only tint, borders and
+   shadows instead of snapshot images. */
+html.sg-native-glass .find-bar,
+html.sg-native-glass .menu,
+html.sg-native-glass .popover,
+html.sg-native-glass .suggestions-panel,
+html.sg-native-glass .status-pill,
+html.sg-native-glass .zoom-hud,
+html.sg-native-glass .toast,
+html.sg-native-glass .modal-layer,
+html.sg-native-glass .drop-overlay {
+  background-image: none !important;
+}
+html.sg-native-glass .tab-overview-backdrop {
+  background-color: transparent !important;
+  background-image:
+    radial-gradient(1200px 700px at 20% 0%, rgba(44, 52, 86, 0.82), transparent 62%),
+    linear-gradient(rgba(14, 14, 21, 0.8), rgba(14, 14, 21, 0.8)) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+  background-position: 0 0 !important;
+}
+html.sg-native-glass .sidebar {
+  background-image: none !important;
+}
+html.sg-native-glass .sidebar::before,
+html.sg-native-glass .sidebar::after {
+  display: none !important;
+}
+
+/* Shell backdrop-filter can still blur shell-rendered content underneath
+   (sidebar, nested menus); transparent shells leave the guest blur layer
+   visible through. */
+html.sg-native-glass .find-bar,
+html.sg-native-glass .menu,
+html.sg-native-glass .popover,
+html.sg-native-glass .suggestions-panel {
+  -webkit-backdrop-filter: blur(34px) saturate(1.8) !important;
+  backdrop-filter: blur(34px) saturate(1.8) !important;
+}
+html.sg-native-glass .status-pill {
+  -webkit-backdrop-filter: blur(24px) saturate(1.7) !important;
+  backdrop-filter: blur(24px) saturate(1.7) !important;
+}
+html.sg-native-glass .zoom-hud {
+  -webkit-backdrop-filter: blur(26px) saturate(1.8) !important;
+  backdrop-filter: blur(26px) saturate(1.8) !important;
+}
+html.sg-native-glass .toast {
+  -webkit-backdrop-filter: blur(24px) saturate(1.6) !important;
+  backdrop-filter: blur(24px) saturate(1.6) !important;
+}
+html.sg-native-glass .modal-layer {
+  -webkit-backdrop-filter: blur(10px) saturate(1.15) !important;
+  backdrop-filter: blur(10px) saturate(1.15) !important;
+}
+html.sg-native-glass .drop-overlay {
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+}
+html.sg-native-glass .tab-overview-backdrop {
+  -webkit-backdrop-filter: blur(34px) saturate(1.35) !important;
+  backdrop-filter: blur(34px) saturate(1.35) !important;
+}
+
+/* Shell scrollbars are not part of page content */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}

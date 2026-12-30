@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: serengeti: data:; script-src 'self' file: serengeti:; style-src 'self' 'unsafe-inline' file: serengeti:; img-src 'self' data: file: serengeti:; font-src 'self' file: serengeti:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Не удаётся открыть страницу</title>
+  <link rel="stylesheet" href="error.css">
+</head>
+<body>
+  <main class="error-page">
+    <div class="error-icon" aria-hidden="true">
+      <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4 21.4 20H2.6z"/><path d="M12 9.2v4.9"/><circle cx="12" cy="16.9" r="1" fill="currentColor" stroke="none"/></svg>
+    </div>
+    <h1 id="err-title" class="error-title">Не удаётся открыть страницу</h1>
+    <p id="err-text" class="error-text"></p>
+    <p id="err-url" class="error-url"></p>
+    <div class="error-actions">
+      <button id="err-retry" class="error-btn primary" type="button">Повторить</button>
+      <button id="err-back" class="error-btn" type="button">Назад</button>
+      <button id="err-start" class="error-btn" type="button">На стартовую страницу</button>
+    </div>
+    <p class="error-code" id="err-code"></p>
+  </main>
+  <script src="../../shared/core.js"></script>
+  <script src="error.js"></script>
+</body>
+</html>

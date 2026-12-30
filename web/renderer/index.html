@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' serengeti:; script-src 'self' serengeti:; style-src 'self' 'unsafe-inline' serengeti:; img-src 'self' data: blob: https: http: serengeti:; font-src 'self' serengeti:; connect-src 'self' serengeti:; media-src 'self' blob: http: https: serengeti:; frame-src 'self' https: http: serengeti:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Serengeti</title>
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/chrome.css">
+  <link rel="stylesheet" href="styles/overlays.css">
+  <link rel="stylesheet" href="styles/start-modal.css">
+  <link rel="stylesheet" href="styles/webkit.css">
+</head>
+<body>
+  <div id="app" class="app" data-platform="linux">
+    <div id="window-frame" class="window-frame">
+      <div id="ambient" class="ambient" aria-hidden="true"></div>
+
+      <!-- Web pages are attached here. They extend under the floating glass chrome. -->
+      <main id="content" class="content" aria-label="Страницы"></main>
+
+      <div id="chrome-glass" class="chrome-glass" aria-hidden="true"></div>
+
+      <!-- Chrome overlay -->
+      <div id="chrome" class="chrome">
+        <div id="menubar" class="menubar" role="menubar" aria-hidden="true"></div>
+
+        <header id="toolbar" class="toolbar">
+          <div class="toolbar-left">
+            <div class="glass-capsule left-capsule">
+              <button id="btn-sidebar" class="chrome-button" data-action="toggle-sidebar" data-tip="Боковая панель (Ctrl+Shift+L)" aria-label="Боковая панель"></button>
+              <button id="btn-sidebar-chevron" class="chrome-button chevron-button" data-action="sidebar-menu" data-tip="Разделы боковой панели" aria-label="Разделы боковой панели"></button>
+              <span class="capsule-divider"></span>
+              <button id="btn-back" class="chrome-button nav-button" data-action="back" data-tip="Назад (Alt+←)" aria-label="Назад" disabled></button>
+              <button id="btn-forward" class="chrome-button nav-button" data-action="forward" data-tip="Вперёд (Alt+→)" aria-label="Вперёд" disabled></button>
+            </div>
+          </div>
+
+          <div class="toolbar-center">
+            <div id="address-shell" class="address-shell">
+              <div class="address-leading">
+                <button id="btn-page-menu" class="address-button" data-action="page-menu" data-tip="Меню страницы" aria-label="Меню страницы"></button>
+                <button id="btn-reader" class="address-button reader-button" data-action="reader" data-tip="Режим чтения" aria-label="Режим чтения" hidden></button>
+              </div>
+              <div class="address-input-wrap">
+                <input id="address-input" class="address-input" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Адрес и поиск" placeholder="Поиск или введите адрес сайта">
+              </div>
+              <div id="address-progress" class="address-progress" aria-hidden="true"></div>
+              <div class="address-trailing">
+                <span id="address-security" class="address-security" aria-hidden="true"></span>
+                <button id="btn-reload" class="address-button reload-button" data-action="reload" data-tip="Обновить страницу (Ctrl+R)" aria-label="Обновить страницу"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="toolbar-right">
+            <div class="glass-capsule right-capsule">
+              <button id="btn-downloads" class="chrome-button download-button" data-action="downloads" data-tip="Загрузки" aria-label="Загрузки" hidden></button>
+              <button id="btn-share" class="chrome-button" data-action="share" data-tip="Поделиться" aria-label="Поделиться"></button>
+              <button id="btn-new-tab" class="chrome-button" data-action="new-tab" data-tip="Новая вкладка (Ctrl+T)" aria-label="Новая вкладка"></button>
+              <button id="btn-tabs" class="chrome-button" data-action="tab-overview" data-tip="Показать все вкладки (Ctrl+Shift+\)" aria-label="Показать все вкладки"></button>
+            </div>
+          </div>
+        </header>
+
+        <div id="tabstrip-wrap" class="tabstrip-wrap" hidden>
+          <div id="tabstrip" class="tabstrip" role="tablist" aria-label="Вкладки"></div>
+        </div>
+
+        <div id="favorites-bar" class="favorites-bar" hidden></div>
+      </div>
+
+      <aside id="sidebar" class="sidebar" aria-label="Боковая панель" hidden></aside>
+
+      <!-- Floating overlays -->
+      <div id="find-bar" class="find-bar" hidden>
+        <input id="find-input" class="find-input" type="text" placeholder="Найти на странице" spellcheck="false" aria-label="Найти на странице">
+        <span id="find-count" class="find-count">0 из 0</span>
+        <button class="find-button" data-action="find-prev" data-tip="Предыдущее" aria-label="Предыдущее"></button>
+        <button class="find-button" data-action="find-next" data-tip="Следующее" aria-label="Следующее"></button>
+        <span class="popover-divider"></span>
+        <button class="find-button" data-action="find-close" data-tip="Закрыть (Esc)" aria-label="Закрыть поиск"></button>
+      </div>
+
+      <div id="suggestions" class="suggestions-panel" hidden role="listbox" aria-label="Подсказки адресной строки"></div>
+      <div id="menu-backdrop" class="menu-backdrop" hidden></div>
+      <div id="menu-layer" class="menu-layer" hidden></div>
+      <div id="popover-layer" class="popover-layer" hidden></div>
+      <div id="status-pill" class="status-pill" hidden></div>
+      <div id="zoom-hud" class="zoom-hud" hidden></div>
+      <div id="tab-overview" class="tab-overview" hidden></div>
+      <div id="modal-layer" class="modal-layer" hidden></div>
+      <div id="toast-layer" class="toast-layer" aria-live="polite"></div>
+      <div id="drop-overlay" class="drop-overlay" hidden>
+        <div class="drop-card">
+          <div class="drop-icon"></div>
+          <div class="drop-title">Отпустите, чтобы открыть в новой вкладке</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/webkit-bridge.js"></script>
+  <script src="serengeti://shared/core.js"></script>
+  <script src="serengeti://shared/trackers.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
