@@ -947,7 +947,7 @@ function updateTabStrip() {
     const title = tab.title || core.titleFromUrl(tab.url);
     const tip = title + (tab.url && !core.isStartUrl(tab.url) ? '\n' + core.prettyUrl(tab.url) : '');
     const audio = tab.muted ? `<span class="tab-audio" title="${tr('Звук выключен', 'Muted')}">${icon('volume-x', 13)}</span>` : '';
-    return `<div class="tab-pill${active}${pinned}${dragging}" role="tab" aria-selected="${active ? 'true' : 'false'}" tabindex="0" draggable="true" data-action="activate-tab" data-tab-id="${tab.id}" title="${esc(tip)}">` +
+    return `<div class="tab-pill${active}${pinned}${dragging}" role="tab" aria-selected="${active ? 'true' : 'false'}" tabindex="0" data-action="activate-tab" data-tab-id="${tab.id}" title="${esc(tip)}">` +
       tabFaviconHtml(tab) +
       `<span class="tab-title">${esc(title)}</span>` +
       audio +
@@ -996,54 +996,117 @@ function updateFavoritesBar() {
 }
 
 function initTabDragAndDrop() {
-  if (!tabstripEl) return;
+  if (!tabstripEl && !sidebarEl) return;
+  let drag = null;
+  let suppressClick = false;
+
+  const tabSelector = (kind) => kind === 'sidebar' ? '.sidebar-row[data-tab-id]' : '.tab-pill[data-tab-id]';
+  const containerFor = (kind) => kind === 'sidebar' ? sidebarEl : tabstripEl;
   const clearDropMarks = () => {
-    $$('.tab-pill.drop-before, .tab-pill.drop-after', tabstripEl).forEach((el) => el.classList.remove('drop-before', 'drop-after'));
+    $$('.tab-pill.drop-before, .tab-pill.drop-after, .sidebar-row.drop-before, .sidebar-row.drop-after')
+      .forEach((el) => el.classList.remove('drop-before', 'drop-after'));
   };
-  tabstripEl.addEventListener('dragstart', (event) => {
-    const pill = event.target.closest('.tab-pill');
-    if (!pill) return;
-    state.ui.dragTabId = pill.dataset.tabId;
-    pill.classList.add('dragging');
-    try {
-      event.dataTransfer.effectAllowed = 'move';
-      event.dataTransfer.setData('text/plain', pill.dataset.tabId);
-    } catch (_) { /* ignore */ }
-  });
-  tabstripEl.addEventListener('dragover', (event) => {
-    if (!state.ui.dragTabId) return;
-    const over = event.target.closest('.tab-pill');
-    clearDropMarks();
-    if (!over || over.dataset.tabId === state.ui.dragTabId) return;
-    event.preventDefault();
-    const rect = over.getBoundingClientRect();
-    const before = event.clientX < rect.left + rect.width / 2;
-    over.classList.add(before ? 'drop-before' : 'drop-after');
-  });
-  tabstripEl.addEventListener('drop', (event) => {
-    const dragId = state.ui.dragTabId;
-    if (!dragId) return;
-    event.preventDefault();
-    const over = event.target.closest('.tab-pill');
-    clearDropMarks();
-    const fromIdx = state.tabs.findIndex((t) => t.id === dragId);
-    if (fromIdx === -1) return;
-    if (!over || over.dataset.tabId === dragId) {
-      // Drop at end of the strip.
-      moveTab(dragId, state.tabs.length);
-      return;
+
+  const updateDropTarget = (clientX, clientY) => {
+    if (!drag || !drag.active) return;
+    const container = containerFor(drag.kind);
+    if (!container) return;
+    const bounds = container.getBoundingClientRect();
+    const inside = clientX >= bounds.left - 14 && clientX <= bounds.right + 14 &&
+      clientY >= bounds.top - 10 && clientY <= bounds.bottom + 10;
+    const horizontal = drag.kind !== 'sidebar';
+    let best = null;
+    if (inside) {
+      for (const el of $$(tabSelector(drag.kind), container)) {
+        const tabId = el.dataset.tabId;
+        if (!tabId || tabId === drag.tabId) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) continue;
+        const mid = horizontal ? rect.left + rect.width / 2 : rect.top + rect.height / 2;
+        const pos = horizontal ? clientX : clientY;
+        const dist = Math.abs(pos - mid);
+        if (!best || dist < best.dist) best = { el, tabId, before: pos < mid, dist };
+      }
     }
-    const overIdx = state.tabs.findIndex((t) => t.id === over.dataset.tabId);
-    const rect = over.getBoundingClientRect();
-    const before = event.clientX < rect.left + rect.width / 2;
-    const targetIndex = before ? overIdx : overIdx + 1;
-    moveTab(dragId, targetIndex);
-  });
-  tabstripEl.addEventListener('dragend', () => {
-    state.ui.dragTabId = null;
     clearDropMarks();
-    $$('.tab-pill.dragging', tabstripEl).forEach((el) => el.classList.remove('dragging'));
+    if (best) best.el.classList.add(best.before ? 'drop-before' : 'drop-after');
+    drag.targetTabId = best ? best.tabId : null;
+    drag.dropBefore = best ? best.before : false;
+  };
+
+  const finishDrag = (commit) => {
+    const current = drag;
+    if (!current) return;
+    drag = null;
+    state.ui.dragTabId = null;
+    document.body.classList.remove('tab-dragging');
+    clearDropMarks();
+    if (tabstripEl) $$('.tab-pill.dragging', tabstripEl).forEach((el) => el.classList.remove('dragging'));
+    if (sidebarEl) $$('.sidebar-row.dragging', sidebarEl).forEach((el) => el.classList.remove('dragging'));
+    if (current.active) {
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 0);
+    }
+    if (!current.active || !commit || !current.targetTabId || current.targetTabId === current.tabId) return;
+    const overIdx = state.tabs.findIndex((t) => t.id === current.targetTabId);
+    if (overIdx === -1) return;
+    moveTab(current.tabId, current.dropBefore ? overIdx : overIdx + 1);
+  };
+
+  document.addEventListener('click', (event) => {
+    if (!suppressClick) return;
+    suppressClick = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+
+  document.addEventListener('mousedown', (event) => {
+    if (event.button !== 0 || drag) return;
+    const target = event.target;
+    if (!target || !target.closest) return;
+    if (target.closest('button, input, textarea, select, a, [contenteditable="true"]')) return;
+    let el = null;
+    let kind = null;
+    const pill = target.closest('.tab-pill[data-tab-id]');
+    if (pill && tabstripEl && tabstripEl.contains(pill)) {
+      el = pill;
+      kind = 'strip';
+    } else {
+      const row = target.closest('.sidebar-row[data-tab-id]');
+      if (row && sidebarEl && sidebarEl.contains(row)) {
+        el = row;
+        kind = 'sidebar';
+      }
+    }
+    if (!el || !tabById(el.dataset.tabId)) return;
+    drag = {
+      tabId: el.dataset.tabId,
+      kind,
+      startX: event.clientX,
+      startY: event.clientY,
+      active: false,
+      targetTabId: null,
+      dropBefore: false,
+    };
   });
+
+  document.addEventListener('mousemove', (event) => {
+    if (!drag) return;
+    if (!drag.active) {
+      if (Math.abs(event.clientX - drag.startX) < 5 && Math.abs(event.clientY - drag.startY) < 5) return;
+      drag.active = true;
+      state.ui.dragTabId = drag.tabId;
+      const source = $$(tabSelector(drag.kind), containerFor(drag.kind)).find((el) => el.dataset.tabId === drag.tabId);
+      if (source) source.classList.add('dragging');
+      document.body.classList.add('tab-dragging');
+    }
+    event.preventDefault();
+    updateDropTarget(event.clientX, event.clientY);
+  });
+
+  document.addEventListener('mouseup', () => finishDrag(true));
+  document.documentElement.addEventListener('mouseleave', () => finishDrag(false));
+  window.addEventListener('blur', () => finishDrag(false));
 }
 
 // ---------------------------------------------------------------------------
@@ -1125,8 +1188,9 @@ function sidebarTabs() {
     }
     for (const tab of bucket.tabs) {
       const active = tab.id === state.activeTabId ? ' active' : '';
+      const dragging = state.ui.dragTabId === tab.id ? ' dragging' : '';
       const title = tab.title || core.titleFromUrl(tab.url);
-      rows += `<div class="sidebar-row${active}" role="button" tabindex="0" data-action="activate-tab" data-tab-id="${tab.id}" title="${esc(title)}">` +
+      rows += `<div class="sidebar-row${active}${dragging}" role="button" tabindex="0" data-action="activate-tab" data-tab-id="${tab.id}" title="${esc(title)}">` +
         tabFaviconHtml(tab) +
         `<span class="sidebar-row-main"><span class="sidebar-row-title">${esc(title)}</span></span>` +
         (tab.muted ? `<span class="sidebar-row-meta">${icon('volume-x', 12)}</span>` : '') +

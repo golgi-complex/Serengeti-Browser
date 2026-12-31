@@ -330,8 +330,6 @@ const SEARCH_ENGINE_NAMES = () => core.SEARCH_ENGINES;
 
 function buildAppMenu() {
   return [
-    item(tr('О Serengeti', 'About Serengeti'), 'about'),
-    sep,
     item(tr('Настройки…', 'Settings…'), 'settings', { shortcut: 'Ctrl+,' }),
     sep,
     item(tr('Скрыть Serengeti', 'Hide Serengeti'), 'window-minimize', { shortcut: 'Ctrl+H' }),
@@ -347,9 +345,6 @@ function buildFileMenu() {
     item(tr('Новая группа вкладок…', 'New Tab Group…'), 'new-tab-group'),
     sep,
     item(tr('Открыть файл…', 'Open File…'), 'open-file', { shortcut: 'Ctrl+O' }),
-    sep,
-    item(tr('Закрыть вкладку', 'Close Tab'), 'close-tab', { shortcut: 'Ctrl+W', disabled: () => state.tabs.length === 0 }),
-    item(tr('Закрыть окно', 'Close Window'), 'close-window', { shortcut: 'Ctrl+Shift+W' }),
     sep,
     item(tr('Сохранить как PDF…', 'Export as PDF…'), 'save-pdf'),
     item(tr('Сохранить страницу как…', 'Save Page As…'), 'save-html', { shortcut: 'Ctrl+S' }),
@@ -398,7 +393,7 @@ function buildViewMenu() {
       item(tr('Вертикальные вкладки', 'Vertical Tabs'), () => runMenuAction('set-tab-layout', 'vertical'), { checked: () => state.settings.tabLayout === 'vertical' }),
     ]),
     item(tr('Автоматические темы вкладок', 'Auto-Group Tabs by Topic'), 'toggle-auto-topics', { checked: () => !!state.settings.autoTopics }),
-    item(tr('Показать все вкладки', 'Show All Tabs'), 'tab-overview', { shortcut: 'Ctrl+Shift+\\' }),
+    item(tr('Обзор открытых вкладок', 'Tab Overview'), 'tab-overview', { shortcut: 'Ctrl+Shift+\\' }),
     sep,
     item(tr('Обновить страницу', 'Reload Page'), 'reload', { shortcut: 'Ctrl+R' }),
     item(tr('Остановить загрузку', 'Stop Loading'), 'stop', { shortcut: 'Esc', disabled: () => !(tab && tab.loading) }),
@@ -450,8 +445,6 @@ function buildDevelopMenu() {
     item(tr('Показать инспектор оболочки', 'Show Shell Inspector'), 'shell-devtools'),
     sep,
     item(tr('Очистить кэш', 'Empty Caches'), 'clear-cache'),
-    sep,
-    item(tr('Перевести страницу', 'Translate Page'), 'translate'),
   ];
 }
 
@@ -464,16 +457,15 @@ function buildWindowMenu() {
     item(tr('Следующая вкладка', 'Next Tab'), 'next-tab', { shortcut: 'Ctrl+Tab' }),
     item(tr('Предыдущая вкладка', 'Previous Tab'), 'prev-tab', { shortcut: 'Ctrl+Shift+Tab' }),
     sep,
+    item(tr('Закрыть вкладку', 'Close Tab'), 'close-tab', { shortcut: 'Ctrl+W', disabled: () => state.tabs.length === 0 }),
     item(tr('Закрыть окно', 'Close Window'), 'close-window', { shortcut: 'Ctrl+Shift+W' }),
   ];
 }
 
 function buildHelpMenu() {
   return [
-    item(tr('Справка Serengeti', 'Serengeti Help'), 'about'),
+    item(tr('О Serengeti', 'About Serengeti'), 'about'),
     item(tr('Сочетания клавиш', 'Keyboard Shortcuts'), 'shortcuts', { shortcut: 'Ctrl+/' }),
-    sep,
-    item(tr('Что нового в Serengeti', 'What’s New in Serengeti'), 'whats-new'),
   ];
 }
 
@@ -494,10 +486,6 @@ export function buildPageMenu(tab) {
   const host = tab ? core.hostOf(tab.url) : '';
   const site = (state.data.siteSettings || {})[host] || {};
   const darkOn = typeof site.adaptiveDarkMode === 'boolean' ? site.adaptiveDarkMode : !!state.settings.adaptiveDarkMode;
-  let translateTarget = tr('ru', 'en');
-  const pageLang = (tab && tab.pageLang) || '';
-  if (pageLang && pageLang === translateTarget) translateTarget = translateTarget === 'ru' ? 'en' : 'ru';
-  const targetLang = translateTarget === 'ru' ? tr('русский', 'Russian') : tr('английский', 'English');
   return [
     header(host || tr('Страница', 'Page')),
     item(tab && tab.readerActive ? tr('Закрыть режим чтения', 'Hide Reader') : tr('Показать режим чтения', 'Show Reader'), 'toggle-reader', {
@@ -509,7 +497,6 @@ export function buildPageMenu(tab) {
     item(tr('Добавить в избранное', 'Add to Favorites'), 'add-favorite', { disabled: !isWeb }),
     sep,
     item(tr('Скопировать ссылку', 'Copy Link'), 'copy-link', { disabled: !isWeb }),
-    item(tr(`Перевести на ${targetLang}`, `Translate to ${targetLang}`), 'translate', { disabled: !isWeb }),
     item(tr('Уведомлять об изменениях…', 'Notify Me…'), 'monitor-current', { disabled: !isWeb }),
     item(tr('Быстрая заметка…', 'Quick Note…'), 'quick-note', { disabled: !isWeb }),
     sep,

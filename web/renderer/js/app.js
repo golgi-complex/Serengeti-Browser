@@ -11,7 +11,7 @@ import {
 import {
   createTab, activateTab, activateTabAt, closeTab, closeTabs, closeOtherTabs, closeTabsToRight, reopenClosedTab,
   duplicateTab, togglePinTab, toggleMuteTab, nextTab, submitAddress, navigateTab, goBack, goForward, reloadTab,
-  stopTab, zoomIn, zoomOut, resetZoom, toggleReader, translatePage, toggleAdaptiveDark, adaptiveDarkEnabledFor,
+  stopTab, zoomIn, zoomOut, resetZoom, toggleReader, toggleAdaptiveDark, adaptiveDarkEnabledFor,
   captureTab, bootTabs, saveSessionSoon, sendToGuest, tabFaviconHtml, refreshPageTint,
 } from './tabs.js';
 import {
@@ -667,7 +667,6 @@ const menuActions = {
       showToast(tr('Кэш очищен', 'Caches emptied'), 'check');
     } catch (_) { showToast(tr('Не удалось очистить кэш', 'Could not empty caches')); }
   },
-  'translate': () => translatePage(activeTab()),
   'next-tab': () => nextTab(1),
   'prev-tab': () => nextTab(-1),
   'toggle-reader': () => toggleReader(activeTab()),

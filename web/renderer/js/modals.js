@@ -835,9 +835,8 @@ function renderAbout() {
     [tr('Адаптивная тёмная тема', 'Adaptive Dark Mode'), tr('Сайты без тёмной темы аккуратно затемняются по команде из меню страницы.', 'Websites without a dark theme can be darkened from the page menu.')],
     [tr('Уведомления об изменениях', 'Notify Me'), tr('Serengeti следит за страницей и сообщает, когда на ней появляются изменения.', 'Serengeti watches a page and tells you when its content changes.')],
     [tr('Liquid Glass и Отчёт о конфиденциальности', 'Liquid Glass and Privacy Report'), tr('Плавающие стеклянные панели, прозрачность которых регулируется в настройках, и понятная статистика блокировки трекеров.', 'Floating glass controls with adjustable transparency, plus clear tracker-blocking statistics.')],
-    [tr('Быстрые заметки и перевод страниц', 'Quick Notes and Page Translation'), tr('Заметки к страницам и перевод видимого текста без переключения приложений.', 'Notes attached to pages and translation of visible text without switching apps.')],
+    [tr('Быстрые заметки', 'Quick Notes'), tr('Заметки к страницам без переключения приложений.', 'Notes attached to pages without switching apps.')],
   ] : [
-    [tr('Liquid Glass интерфейс', 'Liquid Glass interface'), tr('Плавающая панель инструментов, вкладки-капсулы, темы и стеклянные панели.', 'Floating toolbar, capsule tabs, topics and glass panels.')],
     [tr('Конфиденциальность', 'Privacy'), tr('Блокировка известных трекеров, отчёт по сайтам и трекерам, приватные окна с отдельной сессией.', 'Known tracker blocking, website and tracker reports, and Private windows with a separate session.')],
     [tr('Профили и группы вкладок', 'Profiles and Tab Groups'), tr('Отдельные данные для разных профилей, группы вкладок, автоматические темы и вертикальные вкладки.', 'Separate data per profile, tab groups, automatic topics and vertical tabs.')],
   ];
@@ -850,7 +849,7 @@ function renderAbout() {
       `<div class="settings-group" style="padding:0 14px">${list}</div>` +
       `<div class="settings-note">${tr('Serengeti — независимый проект. Страницы отображаются движком WebKit.', 'Serengeti is an independent project. Pages are rendered by the WebKit engine.')}</div>` +
     `</div>` +
-    `<div class="sheet-footer"><button class="btn" type="button" data-ov-action="open-shortcuts">${tr('Сочетания клавиш', 'Keyboard Shortcuts')}</button><span class="spread"></span><button class="btn primary" type="button" data-ov-action="modal-close">${tr('Готово', 'Done')}</button></div>` +
+    `<div class="sheet-footer"><button class="btn" type="button" data-ov-action="open-whats-new">${tr('Что нового', 'What’s New')}</button><span class="spread"></span><button class="btn primary" type="button" data-ov-action="modal-close">${tr('Готово', 'Done')}</button></div>` +
   `</div>`;
 }
 

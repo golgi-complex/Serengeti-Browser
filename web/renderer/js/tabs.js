@@ -143,7 +143,6 @@ export function createTab(options = {}) {
     zoom: 1,
     guestId: 0,
     themeColor: null,
-    translated: false,
     createdAt: Date.now(),
     lastActiveAt: Date.now(),
     webview: null,
@@ -272,7 +271,6 @@ function attachWebviewEvents(tab, webview) {
         tab.error = null;
         tab.internalError = false;
       }
-      tab.translated = false;
       if (!tab.readerActive) {
         tab.readerAvailable = false;
         tab.readerArticle = null;
@@ -378,9 +376,6 @@ function attachWebviewEvents(tab, webview) {
         scheduleVisit(tab);
         detectReader(tab).catch(() => {});
       }
-      webview.executeJavaScript('String(document.documentElement.lang || "").slice(0, 2).toLowerCase()', true)
-        .then((lang) => { tab.pageLang = String(lang || '').toLowerCase(); })
-        .catch(() => {});
       applyAdaptiveDarkForTab(tab, { silent: true }).catch(() => {});
       // Theme color / page background for tinted glass, sampled now and
       // again after client-side hydration (YouTube, SPAs) settles.
@@ -723,7 +718,6 @@ export function navigateTab(tab, url) {
   tab.readerActive = false;
   tab.readerArticle = null;
   tab.readerCssKey = null;
-  tab.translated = false;
   tab.pageTint = null;
   tab.webview.dataset.internal = 'false';
   tab.loading = true;
@@ -974,7 +968,6 @@ export async function enterReader(tab) {
   tab.readerAvailable = true;
   tab.readerBaseUrl = tab.url;
   tab.onErrorPage = false;
-  tab.translated = false;
   tab.loading = false;
   tab.pageTint = null;
   tab.webview.dataset.internal = 'true';
@@ -997,7 +990,7 @@ export async function toggleReader(tab = activeTab()) {
 }
 
 // ---------------------------------------------------------------------------
-// Adaptive Dark Mode & page translation
+// Adaptive Dark Mode
 // ---------------------------------------------------------------------------
 
 export function adaptiveDarkEnabledFor(tab) {
@@ -1129,46 +1122,6 @@ export async function refreshPageTint(tab) {
   const after = JSON.stringify(tint || null);
   tab.pageTint = tint;
   if (before !== after) emit('tabs:updated', { reason: 'tint', tabId: tab.id });
-}
-
-export async function translatePage(tab = activeTab()) {
-  if (!tab || !tab.webview || !/^https?:/i.test(tab.url)) return;
-  try {
-    const info = await tab.webview.executeJavaScript(`(() => {
-      const skip = new Set(['SCRIPT','STYLE','NOSCRIPT','TEXTAREA','CODE','PRE','SVG','MATH','KBD','SAMP']);
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode(node) {
-        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-        const parent = node.parentElement; if (!parent || skip.has(parent.tagName)) return NodeFilter.FILTER_REJECT;
-        const style = getComputedStyle(parent); if (style.display === 'none' || style.visibility === 'hidden') return NodeFilter.FILTER_REJECT;
-        return NodeFilter.FILTER_ACCEPT;
-      }});
-      const nodes = []; let n; while ((n = walker.nextNode()) && nodes.length < 90) nodes.push(n);
-      window.__sgTextNodes = nodes;
-      return { texts: nodes.map((x) => x.nodeValue.trim()), lang: String(document.documentElement.lang || '').slice(0, 2).toLowerCase() };
-    })()`, true);
-    const texts = info && Array.isArray(info.texts) ? info.texts : [];
-    if (!texts.length) {
-      emit('toast', { message: tr('На странице нет текста для перевода', 'No text to translate on this page') });
-      return;
-    }
-    // Translate into the interface language; if the page is already in that language,
-    // translate it into the other language instead of sending a no-op request.
-    let target = tr('ru', 'en');
-    const pageLang = info && info.lang ? String(info.lang).toLowerCase() : '';
-    if (pageLang && pageLang === target) target = target === 'ru' ? 'en' : 'ru';
-    emit('toast', { message: tr('Перевод страницы…', 'Translating page…') });
-    const res = await api('translate:text', { texts, target });
-    if (!res || !Array.isArray(res.translations) || res.translations.length !== texts.length) {
-      emit('toast', { message: tr('Не удалось перевести страницу', 'Could not translate the page') });
-      return;
-    }
-    await tab.webview.executeJavaScript(`(() => { const nodes = window.__sgTextNodes || []; const values = ${JSON.stringify(res.translations)}; nodes.forEach((node, i) => { if (typeof values[i] === 'string' && node.isConnected) node.nodeValue = values[i]; }); return true; })()`, true);
-    tab.translated = true;
-    emit('tabs:updated', { reason: 'translated', tabId: tab.id });
-    emit('toast', { message: tr('Страница переведена', 'Page translated') });
-  } catch (error) {
-    emit('toast', { message: tr('Не удалось перевести страницу', 'Could not translate the page') });
-  }
 }
 
 // ---------------------------------------------------------------------------

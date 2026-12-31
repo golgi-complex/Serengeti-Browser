@@ -379,7 +379,12 @@ pub fn dispatch(state: &Rc<AppState>, window_id: u32, req_id: u64, channel: &str
             match action.as_str() {
                 "minimize" => window.minimize(),
                 "maximize" => {
-                    if window.is_maximized() {
+                    if window.is_fullscreen() {
+                        window.set_fullscreened(false);
+                        if window.is_maximized() {
+                            window.unmaximize();
+                        }
+                    } else if window.is_maximized() {
                         window.unmaximize();
                     } else {
                         window.maximize();
@@ -1847,37 +1852,6 @@ pub fn dispatch(state: &Rc<AppState>, window_id: u32, req_id: u64, channel: &str
                     }
                 }
                 state_cb.resolve_shell(window_id, req_id, Ok(Value::Array(out)));
-            });
-        }
-        "translate:text" => {
-            let input = arg_obj(args, 0);
-            let texts: Vec<String> = input
-                .get("texts")
-                .and_then(|v| v.as_array())
-                .map(|arr| {
-                    arr.iter()
-                        .take(80)
-                        .map(|t| {
-                            let s = t.as_str().map(String::from).unwrap_or_else(|| t.to_string());
-                            s.chars().take(4000).collect()
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            let raw_target = input.get("target").and_then(|v| v.as_str()).unwrap_or("ru");
-            let target: String = raw_target
-                .chars()
-                .filter(|c| c.is_ascii_alphabetic() || *c == '-')
-                .take(12)
-                .collect();
-            let target = if target.is_empty() { "ru".to_string() } else { target };
-            if texts.is_empty() {
-                state.resolve_shell(window_id, req_id, Ok(json!({"translations": []})));
-                return;
-            }
-            let state_cb = state.clone();
-            net::translate_texts_async(texts, target, move |result| {
-                state_cb.resolve_shell(window_id, req_id, Ok(result));
             });
         }
         "clipboard:write" => {
