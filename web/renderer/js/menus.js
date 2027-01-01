@@ -311,8 +311,10 @@ function buildFavoriteContextMenu(favorite) {
   return [
     item(tr('Назад', 'Back'), () => runMenuAction('go-back'), { disabled: !(activeTab() && activeTab().canGoBack) }),
     item(tr('Вперёд', 'Forward'), () => runMenuAction('go-forward'), { disabled: !(activeTab() && activeTab().canGoForward) }),
+    sep,
     item(tr('Добавить в избранное', 'Add to Favorites'), () => runMenuAction('add-favorite')),
     item(tr('Удалить из избранного', 'Remove from Favorites'), () => runMenuAction('remove-favorite', id, url), { disabled: !exists }),
+    sep,
     item(tr('Обновить страницу', 'Reload Page'), () => runMenuAction('reload')),
     item(tr('Быстрая заметка', 'Quick Note'), () => runMenuAction('quick-note')),
   ];
