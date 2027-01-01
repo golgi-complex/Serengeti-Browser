@@ -466,6 +466,9 @@
     '[class*="navbar" i]', '[class*="nav-bar" i]', '[class*="topbar" i]', '[class*="top-bar" i]',
     '[class*="appbar" i]', '[class*="app-bar" i]', '[class*="toolbar" i]',
     '[id*="credential" i]', '[class*="credential" i]', '[id*="g_id" i]', '[class*="g_id" i]',
+    '[id*="one_tap" i]', '[id*="one-tap" i]', '[id*="onetap" i]',
+    '[class*="one_tap" i]', '[class*="one-tap" i]', '[class*="onetap" i]',
+    '[id*="gsi" i]', '[class*="gsi" i]',
     '[id*="popup" i]', '[class*="popup" i]', '[id*="modal" i]', '[class*="modal" i]',
     '[id*="dialog" i]', '[class*="dialog" i]', '[id*="overlay" i]', '[class*="overlay" i]',
     '[id*="portal" i]', '[class*="portal" i]', '[id*="sheet" i]', '[class*="sheet" i]',
@@ -476,7 +479,7 @@
     '[style*="position: fixed"]', '[style*="position:fixed"]',
     '[style*="position: sticky"]', '[style*="position:sticky"]',
   ].join(', ');
-  const OVERLAY_HINT = /(credential|popup|modal|dialog|overlay|portal|sheet|toast|prompt|dropdown|popover|signin|sign-in|login|oauth|consent|cookie|notification|g_id|gsi)/i;
+  const OVERLAY_HINT = /(credential|popup|modal|dialog|overlay|portal|sheet|toast|prompt|dropdown|popover|signin|sign-in|login|oauth|consent|cookie|notification|g_id|gsi|one_tap|one-tap|onetap)/i;
   const HEADER_HINT = /(header|masthead|navbar|nav-bar|topbar|top-bar|appbar|app-bar|toolbar|sidebar|drawer|navigation)/i;
 
   function remoteInsetCssText() {
@@ -622,6 +625,21 @@
       if (!host || !host.isConnected) continue;
       remoteEnsureInsetStyle(root);
       addRoot(root);
+    }
+    // Popups (e.g. Google One Tap) are sometimes nested inside a site-owned
+    // position: fixed wrapper. Include the nearest fixed ancestor so the whole
+    // popup moves below the browser chrome.
+    const base = Array.from(out);
+    for (const el of base) {
+      if (!remoteOverlayHintFor(el).hint) continue;
+      let parent = el.parentElement;
+      let depth = 0;
+      while (parent && parent !== document.body && parent !== document.documentElement && depth++ < 12) {
+        let pcs;
+        try { pcs = getComputedStyle(parent); } catch (_) { break; }
+        if (pcs && pcs.position === 'fixed') { out.add(parent); break; }
+        parent = parent.parentElement;
+      }
     }
     return out;
   }
