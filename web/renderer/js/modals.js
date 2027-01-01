@@ -78,6 +78,12 @@ export function isModalOpen() {
   return !!activeModal;
 }
 
+function closeModalWithReturn() {
+  const returnTo = activeModal && activeModal.returnTo;
+  closeModal();
+  if (returnTo === 'settings-tabs') openSettings('tabs');
+}
+
 export async function dismissModalWithEscape() {
   if (!activeModal) return;
   if (activeModal.type === 'permission') {
@@ -86,7 +92,7 @@ export async function dismissModalWithEscape() {
     try { await api('permission:respond', payload); } catch (_) { /* ignore */ }
     return;
   }
-  closeModal();
+  closeModalWithReturn();
 }
 
 export function activeModalType() {
@@ -300,9 +306,23 @@ function settingsTabsPanel() {
       preview + `<div class="layout-card-title">${esc(tr(title[0], title[1]))}</div><div class="layout-card-sub">${esc(tr(sub[0], sub[1]))}</div></button>`;
   }).join('');
   const groups = state.groups || [];
+  const renamingId = activeModal && activeModal.renamingGroupId;
   const groupsHtml = groups.length
-    ? groups.map((g) => `<div class="settings-row"><div class="settings-row-info"><div class="settings-row-title"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(g.color || '#0a84ff')};margin-right:7px"></span>${esc(g.name)}</div><div class="settings-row-sub">${countLabel(g.tabIds.length, ['вкладка', 'вкладки', 'вкладок'], ['tab', 'tabs'])}</div></div><div class="settings-row-control"><button class="btn small ghost" type="button" data-ov-action="delete-group" data-id="${esc(g.id)}">${tr('Удалить', 'Delete')}</button></div></div>`).join('')
-    : `<div class="settings-note" style="margin:6px 0 8px">${tr('Группы вкладок создаются из контекстного меню вкладки или через «Файл → Новая группа вкладок…».', 'Create tab groups from a tab’s context menu or File → New Tab Group….')}</div>`;
+    ? groups.map((g) => {
+        if (renamingId === g.id) {
+          return `<div class="settings-row">` +
+            `<div class="settings-row-info"><input class="text-input group-rename-input" id="rename-group" type="text" value="${esc(g.name)}" placeholder="${tr('Название группы', 'Group name')}" autocomplete="off" aria-label="${tr('Название группы', 'Group name')}"></div>` +
+            `<div class="settings-row-control">` +
+              `<button class="btn small ghost" type="button" data-ov-action="rename-group-cancel">${tr('Отмена', 'Cancel')}</button>` +
+              `<button class="btn small primary" type="button" data-ov-action="rename-group-save">${tr('Сохранить', 'Save')}</button>` +
+            `</div></div>`;
+        }
+        return `<div class="settings-row"><div class="settings-row-info"><div class="settings-row-title"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(g.color || '#0a84ff')};margin-right:7px"></span>${esc(g.name)}</div><div class="settings-row-sub">${countLabel(g.tabIds.length, ['вкладка', 'вкладки', 'вкладок'], ['tab', 'tabs'])}</div></div><div class="settings-row-control">` +
+          `<button class="btn small ghost" type="button" data-ov-action="rename-group" data-id="${esc(g.id)}">${tr('Переименовать', 'Rename')}</button>` +
+          `<button class="btn small ghost danger" type="button" data-ov-action="delete-group" data-id="${esc(g.id)}">${tr('Удалить', 'Delete')}</button>` +
+        `</div></div>`;
+      }).join('')
+    : `<div class="settings-note" style="margin:6px 0 8px">${tr('Сохранённых групп вкладок пока нет. Нажмите «Добавить», чтобы создать группу.', 'No saved tab groups yet. Click Add to create one.')}</div>`;
   return `<div class="settings-section-title">${tr('Макет вкладок', 'Tab layout')}</div>` +
     `<div class="layout-cards">${cards}</div>` +
     `<div class="settings-section-title">${tr('Умная группировка', 'Smart organization')}</div>` +
@@ -310,7 +330,8 @@ function settingsTabsPanel() {
       row(tr('Автоматические темы вкладок', 'Auto-group tabs by topic'), tr('Вкладки объединяются в темы «Работа», «Технологии», «Покупки» и другие', 'Tabs are organized into topics such as Work, Technology and Shopping'), sw('autoTopics', !!s.autoTopics)) +
       row(tr('Всегда показывать строку вкладок', 'Always show the tab bar'), tr('Оставлять строку вкладок видимой даже с одной вкладкой', 'Keep the tab strip visible even with a single tab'), sw('alwaysShowTabBar', !!s.alwaysShowTabBar)) +
     `</div>` +
-    `<div class="settings-section-title">${tr('Группы вкладок', 'Tab Groups')}</div>` +
+    `<div class="settings-section-header"><div class="settings-section-title">${tr('Группы вкладок', 'Tab Groups')}</div>` +
+      `<button class="btn small primary" type="button" data-ov-action="add-group">${icon('plus', 13)} ${tr('Добавить', 'Add')}</button></div>` +
     `<div class="settings-group">${groupsHtml}</div>`;
 }
 
@@ -772,7 +793,7 @@ function renderBookmarkDialog() {
 
 const GROUP_COLORS = ['#0a84ff', '#5e5ce6', '#ff375f', '#ff9f0a', '#30b0c7', '#34c759', '#bf5af2', '#8e8e93'];
 
-export function openGroupDialog(tabId = null, editGroupId = null) {
+export function openGroupDialog(tabId = null, editGroupId = null, options = {}) {
   const existing = editGroupId ? (state.groups || []).find((g) => g.id === editGroupId) : null;
   const targetTabId = tabId || state.activeTabId;
   openModal({
@@ -781,6 +802,7 @@ export function openGroupDialog(tabId = null, editGroupId = null) {
     name: existing ? existing.name : '',
     color: existing ? existing.color : GROUP_COLORS[0],
     selected: existing ? existing.tabIds.slice() : (targetTabId ? [targetTabId] : []),
+    returnTo: options && options.returnTo ? options.returnTo : null,
   }, { focus: false });
   const input = modalLayer.querySelector('#group-name');
   if (input) { input.focus(); input.select(); }
@@ -1026,6 +1048,12 @@ function onModalKeydown(event) {
     return;
   }
   if (target.tagName === 'SELECT') return;
+  if (activeModal.type === 'settings' && target.id === 'rename-group') {
+    event.preventDefault();
+    const fake = { target: { closest: () => ({ dataset: { ovAction: 'rename-group-save' } }) }, preventDefault() {}, stopPropagation() {} };
+    onModalClick(fake);
+    return;
+  }
   const map = { 'quick-note': 'quick-note-save', bookmark: 'bookmark-save', favorite: 'favorite-save', group: 'group-save', monitor: 'monitor-add' };
   if (map[activeModal.type] && (target.tagName === 'INPUT')) {
     event.preventDefault();
@@ -1039,17 +1067,18 @@ async function onModalClick(event) {
   if (!target) {
     if (event.target === modalLayer && activeModal) {
       const type = activeModal.type;
-      if (type !== 'permission' && type !== 'password-save' && type !== 'quick-note' && type !== 'bookmark' && type !== 'favorite') closeModal();
+      if (type !== 'permission' && type !== 'password-save' && type !== 'quick-note' && type !== 'bookmark' && type !== 'favorite') closeModalWithReturn();
     }
     return;
   }
   const action = target.dataset.ovAction;
   const run = async () => {
     switch (action) {
-      case 'modal-close': closeModal(); break;
+      case 'modal-close': closeModalWithReturn(); break;
       case 'settings-nav': {
         activeModal.panel = target.dataset.panel || 'general';
         activeModal.revealed = {};
+        activeModal.renamingGroupId = null;
         renderActiveModal(false);
         if (activeModal.panel === 'passwords') ensurePasswordsLoaded();
         break;
@@ -1286,10 +1315,50 @@ async function onModalClick(event) {
         }
         state.ui.tabStripFilter = 'all';
         try { await api('groups:save', state.groups); } catch (_) { /* ignore */ }
-        closeModal();
+        closeModalWithReturn();
         emit('tabs:updated', { reason: 'groups' });
         emit('chrome:refresh');
         showToast(tr('Группа вкладок сохранена', 'Tab Group saved'), 'tabs');
+        break;
+      }
+      case 'add-group':
+        openGroupDialog(null, null, { returnTo: 'settings-tabs' });
+        break;
+      case 'rename-group':
+        activeModal.renamingGroupId = target.dataset.id;
+        activeModal.confirmDeleteId = null;
+        renderActiveModal(true);
+        {
+          const input = modalLayer.querySelector('#rename-group');
+          if (input) { input.focus(); input.select(); }
+        }
+        break;
+      case 'rename-group-cancel':
+        activeModal.renamingGroupId = null;
+        renderActiveModal(true);
+        break;
+      case 'rename-group-save': {
+        const id = activeModal.renamingGroupId || target.dataset.id;
+        const input = modalLayer.querySelector('#rename-group');
+        const name = (input?.value || '').trim();
+        if (!name) {
+          showToast(tr('Введите название группы', 'Enter a group name'));
+          input?.focus();
+          break;
+        }
+        const group = (state.groups || []).find((g) => g.id === id);
+        if (!group) {
+          activeModal.renamingGroupId = null;
+          renderActiveModal(true);
+          break;
+        }
+        group.name = name;
+        try { await api('groups:save', state.groups || []); } catch (_) { /* ignore */ }
+        activeModal.renamingGroupId = null;
+        emit('tabs:updated', { reason: 'groups' });
+        emit('chrome:refresh');
+        renderActiveModal(true);
+        showToast(tr('Группа переименована', 'Tab Group renamed'), 'tabs');
         break;
       }
       case 'delete-group': {
@@ -1299,6 +1368,7 @@ async function onModalClick(event) {
         try { await api('groups:save', state.groups); } catch (_) { /* ignore */ }
         emit('tabs:updated', { reason: 'groups' });
         renderActiveModal(true);
+        showToast(tr('Группа вкладок удалена', 'Tab Group deleted'), 'trash');
         break;
       }
       case 'profile-color': {
