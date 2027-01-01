@@ -296,11 +296,11 @@ export function openContextMenu(params, clientX, clientY) {
   openRoot(items, clientX, clientY, { id: 'context' });
 }
 
-export function openFavoriteContextMenu(favorite, clientX, clientY) {
+export function openFavoriteContextMenu(favorite, clientX, clientY, options = {}) {
   const fav = favorite || {};
   const url = String(fav.url || '');
   const id = String(fav.id || '');
-  const items = buildFavoriteContextMenu({ id, url });
+  const items = buildFavoriteContextMenu({ id, url }, options || {});
   openRoot(items, clientX, clientY, { id: 'favorite-context' });
 }
 
@@ -319,13 +319,13 @@ function buildStartContextMenu() {
   ];
 }
 
-function buildFavoriteContextMenu(favorite) {
+function buildFavoriteContextMenu(favorite, options = {}) {
   const { id, url } = favorite || {};
   const existing = (state.data.favorites || []).find((f) =>
     (id && f.id === id) || (url && f.url === url));
   const exists = !!existing;
   const favTitle = existing ? (existing.title || '') : '';
-  return [
+  const items = [
     item(tr('Назад', 'Back'), () => runMenuAction('go-back'), { disabled: !(activeTab() && activeTab().canGoBack) }),
     item(tr('Вперёд', 'Forward'), () => runMenuAction('go-forward'), { disabled: !(activeTab() && activeTab().canGoForward) }),
     sep,
@@ -336,6 +336,10 @@ function buildFavoriteContextMenu(favorite) {
     item(tr('Обновить страницу', 'Reload Page'), () => runMenuAction('reload')),
     item(tr('Быстрая заметка', 'Quick Note'), () => runMenuAction('quick-note')),
   ];
+  if (options && options.fromFavoritesBar) {
+    items.push(sep, item(tr('Скрыть строку избранного', 'Hide Favorites Bar'), () => runMenuAction('hide-favorites-bar')));
+  }
+  return items;
 }
 
 export function openTabContextMenu(tabId, clientX, clientY) {

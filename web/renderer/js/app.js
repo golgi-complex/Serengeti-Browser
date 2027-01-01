@@ -642,6 +642,7 @@ const menuActions = {
   'toggle-sidebar': () => setSidebarOpen(!state.ui.sidebarOpen),
   'sidebar-section': (section) => setSidebarSection(section),
   'toggle-favorites-bar': () => toggleBooleanSetting('showFavoritesBar'),
+  'hide-favorites-bar': () => { if (state.settings.showFavoritesBar) return toggleBooleanSetting('showFavoritesBar'); },
   'toggle-menubar-pinned': () => toggleBooleanSetting('showMenuBar'),
   'set-tab-layout': (layout) => setTabLayoutFromMenu(layout),
   'toggle-auto-topics': () => toggleBooleanSetting('autoTopics'),
@@ -977,7 +978,7 @@ function setupShellListeners() {
         const first = (state.data.favorites || [])[0];
         favorite = first ? { id: first.id || '', url: first.url || '' } : {};
       }
-      openFavoriteContextMenu(favorite, event.clientX, event.clientY);
+      openFavoriteContextMenu(favorite, event.clientX, event.clientY, { fromFavoritesBar: !!favoritesBarEl });
       return;
     }
     const tabOwner = event.target.closest('.tab-pill[data-tab-id], .sidebar-row[data-tab-id]');
