@@ -448,7 +448,7 @@ function settingsAdvancedPanel() {
     `</div>` +
     `<div class="settings-section-title">${tr('Разработка и обслуживание', 'Developer & Maintenance')}</div>` +
     `<div class="settings-group">` +
-      row(tr('Веб-инспектор оболочки', 'Shell Web Inspector'), tr('Инструменты разработчика для интерфейса браузера', 'Developer tools for the browser interface'),
+      row(tr('Режим разработчика', 'Developer Mode'), tr('Инструменты разработчика для интерфейса браузера', 'Developer tools for the browser interface'),
         `<button class="btn small" type="button" data-ov-action="shell-devtools">${tr('Открыть', 'Open')}</button>`) +
       row(tr('Очистить кэш', 'Empty caches'), tr('Удалить кэшированные файлы без выхода из аккаунтов', 'Remove cached files without signing you out'),
         `<button class="btn small" type="button" data-ov-action="clear-cache">${tr('Очистить', 'Empty')}</button>`) +

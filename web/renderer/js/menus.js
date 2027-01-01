@@ -484,7 +484,7 @@ function buildBookmarksMenu() {
 function buildDevelopMenu() {
   return [
     item(tr('Показать веб-инспектор', 'Show Web Inspector'), 'devtools', { shortcut: 'F12' }),
-    item(tr('Показать инспектор оболочки', 'Show Shell Inspector'), 'shell-devtools'),
+    item(tr('Режим разработчика', 'Developer Mode'), 'shell-devtools'),
     sep,
     item(tr('Очистить кэш', 'Empty Caches'), 'clear-cache'),
   ];
