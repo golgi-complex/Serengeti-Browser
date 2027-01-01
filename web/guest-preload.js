@@ -449,35 +449,77 @@
   let fixedShiftRaf = 0;
   let lastFixedShift = '';
   const fixedShiftEls = new Set();
+  const fixedOverlayEls = new Set();
   const rootShiftEls = new Set();
+  const knownShadowHosts = new Set();
+  const knownShadowRoots = [];
+  const pendingShadowRoots = new Set();
   let fixedScanTimer = null;
   let insetResizeTimer = null;
 
-  function remoteEnsureInsetStyle() {
-    if (!document.documentElement) return false;
-    if (document.getElementById('sg-chrome-inset-style')) {
-      insetStyleReady = true;
-      return true;
-    }
-    const style = document.createElement('style');
-    style.id = 'sg-chrome-inset-style';
-    style.textContent = [
+  const FIXED_SELECTOR = [
+    'body > *', 'header', 'nav', 'footer', 'aside',
+    '[role="banner"]', '[role="navigation"]', '[role="dialog"]', '[role="alertdialog"]', '[aria-modal="true"]',
+    'dialog', 'iframe', '[popover]',
+    '[id*="header" i]', '[id*="masthead" i]', '[class*="header" i]', '[class*="masthead" i]',
+    '[class*="navbar" i]', '[class*="nav-bar" i]', '[class*="topbar" i]', '[class*="top-bar" i]',
+    '[class*="appbar" i]', '[class*="app-bar" i]', '[class*="toolbar" i]',
+    '[id*="credential" i]', '[class*="credential" i]', '[id*="g_id" i]', '[class*="g_id" i]',
+    '[id*="popup" i]', '[class*="popup" i]', '[id*="modal" i]', '[class*="modal" i]',
+    '[id*="dialog" i]', '[class*="dialog" i]', '[id*="overlay" i]', '[class*="overlay" i]',
+    '[id*="portal" i]', '[class*="portal" i]', '[id*="sheet" i]', '[class*="sheet" i]',
+    '[id*="toast" i]', '[class*="toast" i]', '[id*="prompt" i]', '[class*="prompt" i]',
+    '[id*="dropdown" i]', '[class*="dropdown" i]', '[id*="popover" i]', '[class*="popover" i]',
+    '[id*="menu" i]', '[class*="menu" i]', '[id*="auth" i]', '[class*="auth" i]',
+    '[id*="login" i]', '[class*="login" i]', '[id*="signin" i]', '[class*="signin" i]',
+    '[style*="position: fixed"]', '[style*="position:fixed"]',
+    '[style*="position: sticky"]', '[style*="position:sticky"]',
+  ].join(', ');
+  const OVERLAY_HINT = /(credential|popup|modal|dialog|overlay|portal|sheet|toast|prompt|dropdown|popover|signin|sign-in|login|oauth|consent|cookie|notification|g_id|gsi)/i;
+  const HEADER_HINT = /(header|masthead|navbar|nav-bar|topbar|top-bar|appbar|app-bar|toolbar|sidebar|drawer|navigation)/i;
+
+  function remoteInsetCssText() {
+    return [
       ':root { --sg-chrome-inset: 0px; --sg-fixed-shift: 0px; }',
       'html.sg-chrome-inset { padding-top: var(--sg-chrome-inset) !important; box-sizing: border-box !important; scroll-padding-top: var(--sg-chrome-inset) !important; }',
       '.sg-fixed-inset { top: calc(var(--sg-fixed-top, 0px) + var(--sg-fixed-shift, 0px)) !important; }',
+      '.sg-fixed-overlay { top: calc(var(--sg-fixed-top, 0px) + var(--sg-chrome-inset, 0px)) !important; max-height: calc(100vh - var(--sg-chrome-inset, 0px)) !important; box-sizing: border-box !important; }',
       '.sg-root-inset { top: calc(var(--sg-root-top, 0px) + var(--sg-chrome-inset)) !important; }',
     ].join('\n');
-    (document.head || document.documentElement).appendChild(style);
-    insetStyleReady = true;
-    return true;
+  }
+
+  function remoteEnsureStyleIn(root, container) {
+    if (!root || !container) return false;
+    try {
+      if (root.querySelector && root.querySelector('#sg-chrome-inset-style')) return true;
+    } catch (_) { /* ignore */ }
+    const style = document.createElement('style');
+    style.id = 'sg-chrome-inset-style';
+    style.textContent = remoteInsetCssText();
+    try {
+      container.appendChild(style);
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function remoteEnsureInsetStyle(target) {
+    if (target && target.nodeType === 11) {
+      return remoteEnsureStyleIn(target, target);
+    }
+    if (!document.documentElement) return false;
+    const ok = remoteEnsureStyleIn(document, document.head || document.documentElement);
+    if (ok) insetStyleReady = true;
+    return ok;
   }
 
   function remoteUnshiftFixed(el) {
     if (!(el instanceof Element)) return;
     if (el.classList.contains('sg-fixed-inset')) el.classList.remove('sg-fixed-inset');
+    if (el.classList.contains('sg-fixed-overlay')) el.classList.remove('sg-fixed-overlay');
     el.style.removeProperty('--sg-fixed-top');
     try { delete el.dataset.sgOrigTop; } catch (_) { /* ignore */ }
     fixedShiftEls.delete(el);
+    fixedOverlayEls.delete(el);
   }
 
   function remoteUpdateFixedShift(force) {
@@ -490,57 +532,195 @@
     document.documentElement.style.setProperty('--sg-fixed-shift', value);
   }
 
+  function remoteFlushPendingShadows() {
+    if (pendingShadowRoots.size === 0) return;
+    const roots = Array.from(pendingShadowRoots);
+    pendingShadowRoots.clear();
+    for (const root of roots) {
+      if (!root || !root.isConnected) continue;
+      remoteDiscoverShadowsIn(root);
+    }
+  }
+
+  function remoteScheduleFixedScan() {
+    if (!chromeInset || document.hidden || fixedScanTimer) return;
+    fixedScanTimer = setTimeout(() => {
+      fixedScanTimer = null;
+      if (!chromeInset) { pendingShadowRoots.clear(); return; }
+      remoteFlushPendingShadows();
+      remoteScanRoots(false);
+      remoteScanFixedTop(false);
+    }, 250);
+  }
+
+  function remoteObserveMutations(target) {
+    if (!target || !window.MutationObserver) return;
+    const observer = new MutationObserver((records) => {
+      let needsScan = false;
+      for (const rec of records) {
+        if (rec.type === 'childList') {
+          needsScan = true;
+          for (const node of rec.addedNodes || []) {
+            if (node && node.nodeType === 1) {
+              pendingShadowRoots.add(node);
+            }
+          }
+        } else if (rec.type === 'attributes') {
+          const target = rec.target;
+          if (target instanceof Element && (fixedShiftEls.has(target) || fixedOverlayEls.has(target) || target.matches(FIXED_SELECTOR))) {
+            needsScan = true;
+          }
+        }
+      }
+      if (needsScan) remoteScheduleFixedScan();
+    });
+    try {
+      observer.observe(target, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['style', 'class', 'hidden'],
+      });
+    } catch (_) { /* ignore */ }
+  }
+
+  function remoteDiscoverShadowsIn(root) {
+    if (!root || !root.querySelectorAll) return;
+    let all;
+    try { all = root.querySelectorAll('*'); } catch (_) { return; }
+    for (const el of all) {
+      if (el.shadowRoot) remoteObserveShadowRoot(el);
+    }
+  }
+
+  function remoteObserveShadowRoot(host) {
+    if (!host || !host.shadowRoot || knownShadowHosts.has(host)) return;
+    knownShadowHosts.add(host);
+    const shadowRoot = host.shadowRoot;
+    knownShadowRoots.push(shadowRoot);
+    remoteEnsureInsetStyle(shadowRoot);
+    remoteObserveMutations(shadowRoot);
+    remoteDiscoverShadowsIn(shadowRoot);
+  }
+
+  function remoteCollectFixedCandidates() {
+    const out = new Set();
+    const addRoot = (root) => {
+      if (!root || !root.querySelectorAll) return;
+      try {
+        root.querySelectorAll(FIXED_SELECTOR).forEach((el) => out.add(el));
+      } catch (_) { /* ignore */ }
+    };
+    addRoot(document);
+    for (const root of knownShadowRoots) {
+      const host = root && root.host;
+      if (!host || !host.isConnected) continue;
+      remoteEnsureInsetStyle(root);
+      addRoot(root);
+    }
+    return out;
+  }
+
+  function remoteOverlayHintFor(el) {
+    const tag = el.tagName || '';
+    const role = String((el.getAttribute && el.getAttribute('role')) || '').toLowerCase();
+    const classText = typeof el.className === 'string' ? el.className : '';
+    const idClass = ((el.id || '') + ' ' + classText).slice(0, 400);
+    const semantic = tag === 'DIALOG' || (el.hasAttribute && el.hasAttribute('popover')) ||
+      role === 'dialog' || role === 'alertdialog' ||
+      (el.getAttribute && el.getAttribute('aria-modal') === 'true') ||
+      OVERLAY_HINT.test(idClass);
+    return { hint: semantic, idClass, role, tag };
+  }
+
+  function remoteIsOverlayElement(el, cs, rect, vw, vh) {
+    const info = remoteOverlayHintFor(el);
+    const { tag, role, idClass } = info;
+    if (info.hint || tag === 'IFRAME') return true;
+    const semanticHeader = tag === 'HEADER' || tag === 'NAV' ||
+      role === 'banner' || role === 'navigation' || HEADER_HINT.test(idClass);
+    if (semanticHeader) return false;
+    const z = parseInt(cs && cs.zIndex, 10);
+    if (Number.isFinite(z) && z >= 1000) return true;
+    // Wide bars and tall sidebars keep the scroll-aware header shift.
+    if (rect.width >= vw * 0.55 || (rect.height >= vh * 0.45 && rect.width >= vw * 0.12)) return false;
+    return true;
+  }
+
   function remoteScanFixedTop(force) {
     if (!document.body || !chromeInset) return;
+    remoteFlushPendingShadows();
+    const vw = window.innerWidth || 1;
+    const vh = window.innerHeight || 1;
     for (const el of Array.from(fixedShiftEls)) {
+      if (!el.isConnected) remoteUnshiftFixed(el);
+    }
+    for (const el of Array.from(fixedOverlayEls)) {
       if (!el.isConnected) remoteUnshiftFixed(el);
     }
     if (force) {
       for (const el of Array.from(fixedShiftEls)) remoteUnshiftFixed(el);
+      for (const el of Array.from(fixedOverlayEls)) remoteUnshiftFixed(el);
     }
-    const vh = window.innerHeight || 1;
-    const selector = 'body > *, header, nav, footer, aside, [role="banner"], [role="navigation"], ' +
-      '[id*="header" i], [id*="masthead" i], [class*="header" i], [class*="masthead" i], ' +
-      '[class*="navbar" i], [class*="nav-bar" i], [class*="topbar" i], [class*="top-bar" i], ' +
-      '[class*="appbar" i], [class*="app-bar" i], [style*="position: fixed"], [style*="position:fixed"], ' +
-      '[style*="position: sticky"], [style*="position:sticky"]';
-    let candidates;
-    try { candidates = document.querySelectorAll(selector); } catch (_) { candidates = []; }
     const maxTop = Math.max(160, chromeInset + 80);
+    const seen = new Set();
+    const candidates = remoteCollectFixedCandidates();
     for (const el of candidates) {
       if (!(el instanceof Element)) continue;
       if (el.classList.contains('sg-root-inset')) {
-        if (fixedShiftEls.has(el)) remoteUnshiftFixed(el);
+        if (fixedShiftEls.has(el) || fixedOverlayEls.has(el)) remoteUnshiftFixed(el);
         continue;
       }
       let cs;
       try { cs = getComputedStyle(el); } catch (_) { continue; }
       if (!cs || cs.position !== 'fixed') {
-        if (fixedShiftEls.has(el)) remoteUnshiftFixed(el);
+        if (fixedShiftEls.has(el) || fixedOverlayEls.has(el)) remoteUnshiftFixed(el);
         continue;
       }
-      const already = el.classList.contains('sg-fixed-inset') && el.dataset.sgOrigTop;
+      const already = el.dataset && el.dataset.sgOrigTop != null;
       const top = already ? parseFloat(el.dataset.sgOrigTop) : parseFloat(cs.top);
-      let height = 0;
-      try { height = el.getBoundingClientRect().height; } catch (_) { height = 0; }
-      // WebKit resolves computed top/bottom to used pixel values, so a
-      // bottom-anchored fixed element has a large top; only top-anchored bars
-      // within maxTop are shifted. Top-anchored sidebars (e.g. YouTube guide)
-      // are tall but still need shifting; full-viewport overlays are skipped.
-      const fullOverlay = top <= 1 && height >= vh * 0.92;
-      const valid = Number.isFinite(top) && top >= -1 && top <= maxTop &&
-        height > 0 && !fullOverlay;
+      let rect;
+      try { rect = el.getBoundingClientRect(); } catch (_) { continue; }
+      const width = rect ? rect.width : 0;
+      const height = rect ? rect.height : 0;
+      const valid = Number.isFinite(top) && top >= -1 && top <= maxTop && height > 0;
       if (!valid) {
-        if (fixedShiftEls.has(el)) remoteUnshiftFixed(el);
+        if (fixedShiftEls.has(el) || fixedOverlayEls.has(el)) remoteUnshiftFixed(el);
+        continue;
+      }
+      const isOverlay = remoteIsOverlayElement(el, cs, { width, height }, vw, vh);
+      // Full-viewport app shells that are direct body children are handled by
+      // remoteScanRoots(), which shifts the whole root once. Full-viewport
+      // modals/overlays are shifted here instead so they get clamped too.
+      if (!isOverlay && el.parentElement === document.body && top >= -1 && top <= 2 &&
+          width >= vw * 0.5 && height >= Math.max(160, vh * 0.35)) {
+        if (fixedShiftEls.has(el) || fixedOverlayEls.has(el)) remoteUnshiftFixed(el);
         continue;
       }
       if (!already) {
         el.dataset.sgOrigTop = String(top);
         el.style.setProperty('--sg-fixed-top', top + 'px');
-        el.classList.add('sg-fixed-inset');
         lastFixedShift = '';
       }
-      fixedShiftEls.add(el);
+      if (isOverlay) {
+        if (el.classList.contains('sg-fixed-inset')) el.classList.remove('sg-fixed-inset');
+        el.classList.add('sg-fixed-overlay');
+        fixedShiftEls.delete(el);
+        fixedOverlayEls.add(el);
+      } else {
+        if (el.classList.contains('sg-fixed-overlay')) el.classList.remove('sg-fixed-overlay');
+        el.classList.add('sg-fixed-inset');
+        fixedOverlayEls.delete(el);
+        fixedShiftEls.add(el);
+        lastFixedShift = '';
+      }
+      seen.add(el);
+    }
+    for (const el of Array.from(fixedShiftEls)) {
+      if (!seen.has(el)) remoteUnshiftFixed(el);
+    }
+    for (const el of Array.from(fixedOverlayEls)) {
+      if (!seen.has(el)) remoteUnshiftFixed(el);
     }
     remoteUpdateFixedShift(true);
   }
@@ -555,6 +735,7 @@
 
   function remoteScanRoots(force) {
     if (!document.body || !chromeInset) return;
+    remoteFlushPendingShadows();
     for (const el of Array.from(rootShiftEls)) {
       if (!el.isConnected) remoteUnshiftRoot(el);
     }
@@ -572,11 +753,14 @@
       const already = el.classList.contains('sg-root-inset') && el.dataset.sgRootTop;
       const top = already ? parseFloat(el.dataset.sgRootTop) : parseFloat(cs ? cs.top : 'NaN');
       const rect = el.getBoundingClientRect();
+      const overlayHint = remoteOverlayHintFor(el).hint;
       // App shells such as YouTube's <ytd-app> are absolutely/fixed positioned
       // at viewport top and ignore html padding; shift the whole root by the
       // chrome inset so its flow starts below the fixed header/browser panels.
       const valid = (pos === 'absolute' || pos === 'fixed') &&
+        !overlayHint &&
         !el.classList.contains('sg-fixed-inset') &&
+        !el.classList.contains('sg-fixed-overlay') &&
         Number.isFinite(top) && Math.abs(top) <= 2 &&
         rect.width >= vw * 0.5 && rect.height >= Math.max(160, vh * 0.35);
       if (!valid) {
@@ -636,6 +820,7 @@
 
   const remoteBootInset = () => {
     remoteEnsureInsetStyle();
+    remoteDiscoverShadowsIn(document);
     if (chromeInset > 0) {
       if (document.documentElement) {
         document.documentElement.style.setProperty('--sg-chrome-inset', chromeInset + 'px');
@@ -650,20 +835,17 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', remoteBootInset, { once: true });
   else remoteBootInset();
   window.addEventListener('load', () => {
+    remoteDiscoverShadowsIn(document);
     if (chromeInset > 0) { remoteUpdateFixedShift(true); remoteScanRoots(false); remoteScanFixedTop(false); }
   }, { once: true });
   setTimeout(() => { if (chromeInset > 0) { remoteScanRoots(false); remoteScanFixedTop(false); } }, 700);
-  setTimeout(() => { if (chromeInset > 0) { remoteScanRoots(false); remoteScanFixedTop(false); } }, 2200);
+  setTimeout(() => {
+    remoteDiscoverShadowsIn(document);
+    if (chromeInset > 0) { remoteScanRoots(false); remoteScanFixedTop(false); }
+  }, 2200);
 
   if (window.MutationObserver && document.documentElement) {
-    const insetObserver = new MutationObserver(() => {
-      if (!chromeInset || document.hidden || fixedScanTimer) return;
-      fixedScanTimer = setTimeout(() => {
-        fixedScanTimer = null;
-        if (chromeInset > 0) { remoteScanRoots(false); remoteScanFixedTop(false); }
-      }, 700);
-    });
-    insetObserver.observe(document.documentElement, { childList: true, subtree: true });
+    remoteObserveMutations(document.documentElement);
   }
   let lastHref = '';
   function reportLink(href) {
