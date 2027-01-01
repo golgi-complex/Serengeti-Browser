@@ -338,10 +338,10 @@ function settingsTabsPanel() {
 function settingsSearchPanel() {
   const s = state.settings;
   const engines = (state.searchEngines || []).map((e) => [e.id, e.name]);
-  if (!engines.some(([id]) => id === s.searchEngine)) engines.unshift([s.searchEngine || 'google', s.searchEngine || 'Google']);
+  const currentEngine = engines.some(([id]) => id === s.searchEngine) ? s.searchEngine : 'google';
   return `<div class="settings-section-title">${tr('Поиск в адресной строке', 'Search')}</div>` +
     `<div class="settings-group">` +
-      row(tr('Поисковая система', 'Search engine'), tr('Используется, когда в адресной строке введён запрос, а не адрес сайта', 'Used when you type a search query rather than a website address'), selectSetting('searchEngine', engines, s.searchEngine || 'google')) +
+      row(tr('Поисковая система', 'Search engine'), tr('Используется, когда в адресной строке введён запрос, а не адрес сайта', 'Used when you type a search query rather than a website address'), selectSetting('searchEngine', engines, currentEngine)) +
       row(tr('Показывать полный адрес', 'Show full website address'), tr('Отображать протокол и www в адресной строке', 'Show the protocol and www in the address field'), sw('showFullUrl', !!s.showFullUrl)) +
     `</div>` +
     `<div class="settings-section-title">${tr('Подсказки', 'Suggestions')}</div>` +

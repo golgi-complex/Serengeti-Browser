@@ -55,24 +55,6 @@ pub const SEARCH_ENGINES: &[SearchEngine] = &[
         search_url: "https://yandex.ru/search/?text=%s",
         suggest_url: "https://suggest.yandex.ru/suggest-ff.cgi?srv=serengeti&part=%s",
     },
-    SearchEngine {
-        id: "startpage",
-        name: "Startpage",
-        search_url: "https://www.startpage.com/sp/search?query=%s",
-        suggest_url: "",
-    },
-    SearchEngine {
-        id: "brave",
-        name: "Brave Search",
-        search_url: "https://search.brave.com/search?q=%s",
-        suggest_url: "",
-    },
-    SearchEngine {
-        id: "ecosia",
-        name: "Ecosia",
-        search_url: "https://www.ecosia.org/search?q=%s",
-        suggest_url: "",
-    },
 ];
 
 pub fn search_engine(id: &str) -> &'static SearchEngine {

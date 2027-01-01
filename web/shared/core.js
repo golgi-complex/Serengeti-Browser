@@ -38,21 +38,6 @@
       suggestUrl: 'https://suggest.yandex.ru/suggest-ff.cgi?srv=serengeti&part=%s',
       parseSuggest: (data) => (Array.isArray(data) && Array.isArray(data[1]) ? data[1] : []),
     },
-    startpage: {
-      name: 'Startpage',
-      searchUrl: 'https://www.startpage.com/sp/search?query=%s',
-      suggestUrl: '',
-    },
-    brave: {
-      name: 'Brave Search',
-      searchUrl: 'https://search.brave.com/search?q=%s',
-      suggestUrl: '',
-    },
-    ecosia: {
-      name: 'Ecosia',
-      searchUrl: 'https://www.ecosia.org/search?q=%s',
-      suggestUrl: '',
-    },
   };
 
   const TOPIC_LABELS = {
