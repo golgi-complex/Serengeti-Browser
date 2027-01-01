@@ -306,13 +306,16 @@ export function openFavoriteContextMenu(favorite, clientX, clientY) {
 
 function buildFavoriteContextMenu(favorite) {
   const { id, url } = favorite || {};
-  const exists = (state.data.favorites || []).some((f) =>
+  const existing = (state.data.favorites || []).find((f) =>
     (id && f.id === id) || (url && f.url === url));
+  const exists = !!existing;
+  const favTitle = existing ? (existing.title || '') : '';
   return [
     item(tr('Назад', 'Back'), () => runMenuAction('go-back'), { disabled: !(activeTab() && activeTab().canGoBack) }),
     item(tr('Вперёд', 'Forward'), () => runMenuAction('go-forward'), { disabled: !(activeTab() && activeTab().canGoForward) }),
     sep,
     item(tr('Добавить в избранное', 'Add to Favorites'), () => runMenuAction('add-favorite')),
+    item(tr('Редактировать', 'Edit'), () => runMenuAction('edit-favorite', { id, title: favTitle, url }), { disabled: !exists }),
     item(tr('Удалить из избранного', 'Remove from Favorites'), () => runMenuAction('remove-favorite', id, url), { disabled: !exists }),
     sep,
     item(tr('Обновить страницу', 'Reload Page'), () => runMenuAction('reload')),

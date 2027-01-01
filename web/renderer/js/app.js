@@ -653,6 +653,12 @@ const menuActions = {
   'clear-history': () => openClearDataDialog(),
   'add-bookmark': () => openBookmarkDialog(),
   'add-favorite': () => openFavoriteDialog(),
+  'edit-favorite': (favorite) => {
+    if (!favorite) return;
+    const current = (state.data.favorites || []).find((f) =>
+      (favorite.id && f.id === favorite.id) || (favorite.url && f.url === favorite.url));
+    if (current) openFavoriteDialog({ id: current.id, title: current.title || '', url: current.url || '' });
+  },
   'remove-favorite': (id, url) => removeFavorite(id, url),
   'add-reading': () => addCurrentReading(),
   'devtools': () => openWebInspector(),

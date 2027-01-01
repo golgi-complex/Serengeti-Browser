@@ -714,8 +714,9 @@ export function openFavoriteDialog(prefill = {}) {
   const isWeb = !!(tab && /^https?:/i.test(tab.url));
   openModal({
     type: 'favorite',
-    title: prefill.title || (isWeb ? tab.title : ''),
-    url: prefill.url || (isWeb ? tab.url : ''),
+    id: prefill.id || null,
+    title: prefill.title != null ? prefill.title : (isWeb ? tab.title : ''),
+    url: prefill.url != null ? prefill.url : (isWeb ? tab.url : ''),
   }, { focus: false });
   const input = modalLayer.querySelector('#fav-dialog-title');
   if (input) { input.focus(); input.select(); }
@@ -723,8 +724,9 @@ export function openFavoriteDialog(prefill = {}) {
 
 function renderFavoriteDialog() {
   const m = activeModal;
+  const editing = !!m.id;
   return `<div class="sheet narrow-sheet favorite-sheet" role="dialog" aria-modal="true">` +
-    `<div class="sheet-header"><div><div class="sheet-title">${tr('Добавить в избранное', 'Add to Favorites')}</div><div class="sheet-subtitle">${tr('Сайт появится на стартовой странице и в строке избранного', 'The site will appear on the Start Page and in the Favorites Bar')}</div></div>` +
+    `<div class="sheet-header"><div><div class="sheet-title">${editing ? tr('Редактировать избранное', 'Edit Favorite') : tr('Добавить в избранное', 'Add to Favorites')}</div><div class="sheet-subtitle">${editing ? tr('Измените заголовок или адрес сайта', 'Change the title or website URL') : tr('Сайт появится на стартовой странице и в строке избранного', 'The site will appear on the Start Page and in the Favorites Bar')}</div></div>` +
     `<button class="sheet-close" type="button" data-ov-action="modal-close" aria-label="${tr('Закрыть', 'Close')}">${icon('close', 12)}</button></div>` +
     `<div class="sheet-body">` +
       `<div class="field"><label class="field-label" for="fav-dialog-title">${tr('Заголовок', 'Title')}</label><input class="text-input" id="fav-dialog-title" type="text" value="${esc(m.title || '')}" placeholder="${tr('Например, Мой сайт', 'For example, My Website')}" autocomplete="off"></div>` +
@@ -1215,22 +1217,29 @@ async function onModalClick(event) {
         const title = (modalLayer.querySelector('#fav-dialog-title')?.value || '').trim();
         const url = (modalLayer.querySelector('#fav-dialog-url')?.value || '').trim();
         if (!url) { showToast(tr('Введите URL адрес сайта', 'Enter a website URL')); break; }
+        const editingId = activeModal && activeModal.id;
         try {
-          const item = await api('favorites:add', { title, url });
-          if (!item) { closeModal(); break; }
-          state.data.favorites = state.data.favorites || [];
-          if (!state.data.favorites.some((f) => f.id === item.id || f.url === item.url)) {
-            state.data.favorites.push(item);
+          if (editingId) {
+            const item = await api('favorites:update', { id: editingId, title, url });
+            if (!item) { closeModal(); break; }
+            state.data.favorites = (state.data.favorites || []).map((f) => f.id === item.id ? item : f);
           } else {
-            const idx = state.data.favorites.findIndex((f) => f.id === item.id || f.url === item.url);
-            if (idx >= 0) state.data.favorites[idx] = item;
+            const item = await api('favorites:add', { title, url });
+            if (!item) { closeModal(); break; }
+            state.data.favorites = state.data.favorites || [];
+            if (!state.data.favorites.some((f) => f.id === item.id || f.url === item.url)) {
+              state.data.favorites.push(item);
+            } else {
+              const idx = state.data.favorites.findIndex((f) => f.id === item.id || f.url === item.url);
+              if (idx >= 0) state.data.favorites[idx] = item;
+            }
           }
           closeModal();
           refreshChrome();
           emit('state:refreshed');
-          showToast(tr('Добавлено в избранное', 'Added to Favorites'), 'star-filled');
+          showToast(editingId ? tr('Избранное обновлено', 'Favorite updated') : tr('Добавлено в избранное', 'Added to Favorites'), 'star-filled');
         } catch (_) {
-          showToast(tr('Не удалось добавить в избранное', 'Could not add to Favorites'));
+          showToast(editingId ? tr('Не удалось изменить избранное', 'Could not update Favorite') : tr('Не удалось добавить в избранное', 'Could not add to Favorites'));
         }
         break;
       }
