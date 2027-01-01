@@ -181,8 +181,11 @@ html.sg-backdrop-band .chrome-glass::after {
 .modal-layer,
 .sheet.favorite-sheet,
 .sheet.bookmark-sheet,
+.sheet.quick-note-sheet,
 .favorite-sheet .text-input,
 .bookmark-sheet .text-input,
+.quick-note-sheet .text-input,
+.quick-note-sheet .textarea-input,
 .status-pill,
 .zoom-hud,
 .toast,
@@ -328,17 +331,22 @@ html.sg-backdrop-band .chrome-glass::after {
   --sg-tint-alpha: 0.68;
 }
 .sheet.favorite-sheet,
-.sheet.bookmark-sheet {
+.sheet.bookmark-sheet,
+.sheet.quick-note-sheet {
   --sg-tint-rgb: var(--panel-rgb);
   --sg-tint-alpha: 0.58;
 }
 .favorite-sheet .text-input,
-.bookmark-sheet .text-input {
+.bookmark-sheet .text-input,
+.quick-note-sheet .text-input,
+.quick-note-sheet .textarea-input {
   --sg-tint-rgb: var(--glass-rgb);
   --sg-tint-alpha: calc(0.18 + var(--glass-alpha) * 0.5);
 }
 .favorite-sheet .text-input:focus,
-.bookmark-sheet .text-input:focus {
+.bookmark-sheet .text-input:focus,
+.quick-note-sheet .text-input:focus,
+.quick-note-sheet .textarea-input:focus {
   --sg-tint-rgb: var(--panel-rgb);
   --sg-tint-alpha: 0.888;
 }
@@ -406,8 +414,11 @@ html.sg-native-glass .toast,
 html.sg-native-glass .modal-layer,
 html.sg-native-glass .sheet.favorite-sheet,
 html.sg-native-glass .sheet.bookmark-sheet,
+html.sg-native-glass .sheet.quick-note-sheet,
 html.sg-native-glass .favorite-sheet .text-input,
 html.sg-native-glass .bookmark-sheet .text-input,
+html.sg-native-glass .quick-note-sheet .text-input,
+html.sg-native-glass .quick-note-sheet .textarea-input,
 html.sg-native-glass .drop-overlay {
   background-image: none !important;
 }
@@ -439,12 +450,15 @@ html.sg-native-glass .suggestions-panel {
   backdrop-filter: blur(34px) saturate(1.8) !important;
 }
 html.sg-native-glass .sheet.favorite-sheet,
-html.sg-native-glass .sheet.bookmark-sheet {
+html.sg-native-glass .sheet.bookmark-sheet,
+html.sg-native-glass .sheet.quick-note-sheet {
   -webkit-backdrop-filter: blur(34px) saturate(1.8) !important;
   backdrop-filter: blur(34px) saturate(1.8) !important;
 }
 html.sg-native-glass .favorite-sheet .text-input,
-html.sg-native-glass .bookmark-sheet .text-input {
+html.sg-native-glass .bookmark-sheet .text-input,
+html.sg-native-glass .quick-note-sheet .text-input,
+html.sg-native-glass .quick-note-sheet .textarea-input {
   -webkit-backdrop-filter: blur(36px) saturate(1.95) !important;
   backdrop-filter: blur(36px) saturate(1.95) !important;
 }

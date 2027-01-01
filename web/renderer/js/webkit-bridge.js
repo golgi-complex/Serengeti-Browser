@@ -191,6 +191,8 @@
     '.sheet',
     '.favorite-sheet .text-input',
     '.bookmark-sheet .text-input',
+    '.quick-note-sheet .text-input',
+    '.quick-note-sheet .textarea-input',
     '.settings-window',
     '.status-pill',
     '.zoom-hud',
@@ -214,6 +216,9 @@
     { sel: '.favorite-sheet .text-input', kind: 'favorite-input', blur: 36, sat: 1.95, order: 202 },
     { sel: '.sheet.bookmark-sheet', kind: 'bookmark-sheet', blur: 34, sat: 1.8, order: 201 },
     { sel: '.bookmark-sheet .text-input', kind: 'bookmark-input', blur: 36, sat: 1.95, order: 202 },
+    { sel: '.sheet.quick-note-sheet', kind: 'quick-note-sheet', blur: 34, sat: 1.8, order: 201 },
+    { sel: '.quick-note-sheet .text-input', kind: 'quick-note-input', blur: 36, sat: 1.95, order: 202 },
+    { sel: '.quick-note-sheet .textarea-input', kind: 'quick-note-textarea', blur: 36, sat: 1.95, order: 202 },
     { sel: '.toast', kind: 'toast', blur: 24, sat: 1.6, order: 320 },
     { sel: '.drop-overlay', kind: 'drop', blur: 8, sat: 1, order: 400 },
   ];
