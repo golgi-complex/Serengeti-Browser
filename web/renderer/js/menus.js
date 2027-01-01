@@ -22,7 +22,7 @@ export function initMenus() {
   window.addEventListener('resize', () => { if (isMenuOpen()) closeMenus(); });
   document.addEventListener('contextmenu', (event) => {
     // Native context menus are replaced by the in-app frosted menu everywhere.
-    if (event.target.closest('.tab-pill, .sidebar-row, .site-tile, .favorite, .favorite-pill, .menu, .popover, .modal-layer')) {
+    if (event.target.closest('.tab-pill, .sidebar-row, .site-tile, .favorite, .favorite-pill, .favorites-bar, .menu, .popover, .modal-layer')) {
       // Handled by dedicated handlers where available; prevent the default Chromium menu.
       if (!event.target.closest('.tab-view webview')) event.preventDefault();
     }

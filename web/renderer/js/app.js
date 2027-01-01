@@ -952,12 +952,20 @@ function setupShellListeners() {
   document.addEventListener('contextmenu', (event) => {
     if (event.target.closest('.tab-view webview, .menu, .popover, .modal-layer')) return;
     const favoriteEl = event.target.closest('.favorite-pill[data-url], .favorite[data-open]');
-    if (favoriteEl) {
+    const favoritesBarEl = event.target.closest('.favorites-bar');
+    if (favoriteEl || favoritesBarEl) {
       event.preventDefault();
-      openFavoriteContextMenu({
-        id: favoriteEl.dataset.favoriteId || favoriteEl.dataset.id || '',
-        url: favoriteEl.dataset.url || favoriteEl.dataset.open || '',
-      }, event.clientX, event.clientY);
+      let favorite = null;
+      if (favoriteEl) {
+        favorite = {
+          id: favoriteEl.dataset.favoriteId || favoriteEl.dataset.id || '',
+          url: favoriteEl.dataset.url || favoriteEl.dataset.open || '',
+        };
+      } else {
+        const first = (state.data.favorites || [])[0];
+        favorite = first ? { id: first.id || '', url: first.url || '' } : {};
+      }
+      openFavoriteContextMenu(favorite, event.clientX, event.clientY);
       return;
     }
     const tabOwner = event.target.closest('.tab-pill[data-tab-id], .sidebar-row[data-tab-id]');
