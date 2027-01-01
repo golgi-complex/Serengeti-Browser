@@ -399,20 +399,37 @@ pub fn dispatch(state: &Rc<AppState>, window_id: u32, req_id: u64, channel: &str
                     window.set_fullscreened(!window.is_fullscreen());
                 }
                 "devtools" => {
-                    if let Some(inspector) = shell.inspector() {
-                        if inspector.is_attached() {
+                    let was_open = state
+                        .windows
+                        .borrow()
+                        .get(&window_id)
+                        .map(|w| w.shell_devtools_open)
+                        .unwrap_or(false);
+                    let open = if let Some(inspector) = shell.inspector() {
+                        if was_open || inspector.is_attached() {
                             inspector.close();
+                            false
                         } else {
                             inspector.show();
+                            true
                         }
-                    }
+                    } else {
+                        false
+                    };
+                    state.set_shell_devtools_open(window_id, open);
                 }
                 _ => {}
             }
             let maximized = window.is_maximized();
             let fullscreen = window.is_fullscreen();
+            let devtools_open = state
+                .windows
+                .borrow()
+                .get(&window_id)
+                .map(|w| w.shell_devtools_open)
+                .unwrap_or(false);
             state.on_window_state_changed(window_id);
-            state.resolve_shell(window_id, req_id, Ok(json!({"maximized": maximized, "fullScreen": fullscreen})));
+            state.resolve_shell(window_id, req_id, Ok(json!({"maximized": maximized, "fullScreen": fullscreen, "devtoolsOpen": devtools_open})));
         }
         "app:new-window" => {
             let options = arg_obj(args, 0);
@@ -1815,14 +1832,26 @@ pub fn dispatch(state: &Rc<AppState>, window_id: u32, req_id: u64, channel: &str
                 _ => arg_obj(args, 0).get("guestId").and_then(|v| v.as_u64()).unwrap_or(0),
             };
             if let Some(webview) = state.guest_webview(window_id, guest_id) {
-                if let Some(inspector) = webview.inspector() {
-                    if inspector.is_attached() {
+                let was_open = state
+                    .windows
+                    .borrow()
+                    .get(&window_id)
+                    .and_then(|w| w.guests.get(&guest_id))
+                    .map(|g| g.inspector_open)
+                    .unwrap_or(false);
+                let open = if let Some(inspector) = webview.inspector() {
+                    if was_open || inspector.is_attached() {
                         inspector.close();
+                        false
                     } else {
                         inspector.show();
+                        true
                     }
-                }
-                state.resolve_shell(window_id, req_id, Ok(json!({"ok": true})));
+                } else {
+                    false
+                };
+                state.set_guest_inspector_open(window_id, guest_id, open);
+                state.resolve_shell(window_id, req_id, Ok(json!({"ok": true, "open": open})));
             } else {
                 state.resolve_shell(window_id, req_id, Ok(json!({"ok": false})));
             }

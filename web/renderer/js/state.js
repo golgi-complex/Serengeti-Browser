@@ -46,6 +46,7 @@ export const state = {
     tabStripFilter: 'all',
     find: { open: false, query: '', matches: 0, active: 0 },
     tabOverviewOpen: false,
+    shellDevtoolsOpen: false,
     settingsPanel: null,
     menuBarPinned: false,
     menuBarHover: false,

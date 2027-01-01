@@ -200,6 +200,10 @@ function setupIpcEvents() {
     applyWindowState(payload);
   });
 
+  listen('shell:devtools-state', (payload) => {
+    state.ui.shellDevtoolsOpen = !!(payload && payload.open);
+  });
+
   listen('app:profile-changed', () => {
     if (state.isPrivate) return;
     window.location.reload();
@@ -425,7 +429,10 @@ async function openWebInspector() {
     showToast(tr('Веб-инспектор недоступен для этой страницы', 'Web Inspector isn’t available for this page'));
     return;
   }
-  try { await api('page:devtools', tab.guestId); } catch (_) { /* ignore */ }
+  try {
+    const res = await api('page:devtools', tab.guestId);
+    if (res && typeof res.open === 'boolean') tab.devtoolsOpen = res.open;
+  } catch (_) { /* ignore */ }
 }
 
 async function getSelectedText() {
@@ -662,7 +669,12 @@ const menuActions = {
   'remove-favorite': (id, url) => removeFavorite(id, url),
   'add-reading': () => addCurrentReading(),
   'devtools': () => openWebInspector(),
-  'shell-devtools': () => api('window:control', 'devtools').catch(() => {}),
+  'shell-devtools': async () => {
+    try {
+      const res = await api('window:control', 'devtools');
+      if (res && typeof res.devtoolsOpen === 'boolean') state.ui.shellDevtoolsOpen = res.devtoolsOpen;
+    } catch (_) { /* ignore */ }
+  },
   'clear-cache': async () => {
     try {
       await api('data:clear', { cache: true, cookies: false, history: false, storages: false });

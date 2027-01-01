@@ -481,10 +481,19 @@ function buildBookmarksMenu() {
   ];
 }
 
+function pageDevModeOn() {
+  const tab = activeTab();
+  return !!(tab && tab.devtoolsOpen);
+}
+
+function devModeOn() {
+  return !!(state.ui.shellDevtoolsOpen || pageDevModeOn());
+}
+
 function buildDevelopMenu() {
   return [
-    item(tr('Режим разработчика', 'Developer Mode'), 'devtools', { shortcut: 'F12' }),
-    item(tr('Режим разработчика', 'Developer Mode'), 'shell-devtools'),
+    item(tr('Режим разработчика', 'Developer Mode'), 'devtools', { shortcut: 'F12', checked: pageDevModeOn }),
+    item(tr('Режим разработчика', 'Developer Mode'), 'shell-devtools', { checked: () => !!state.ui.shellDevtoolsOpen }),
     sep,
     item(tr('Очистить кэш', 'Empty Caches'), 'clear-cache'),
   ];
@@ -549,7 +558,7 @@ export function buildPageMenu(tab) {
     item(tr('Печать…', 'Print…'), 'print-page', { disabled: !tab }),
     sep,
     item(tr('Настройки сайта…', 'Website Settings…'), 'site-settings', { disabled: !isWeb }),
-    item(tr('Режим разработчика', 'Developer Mode'), 'devtools', { disabled: !isWeb }),
+    item(tr('Режим разработчика', 'Developer Mode'), 'devtools', { checked: devModeOn, disabled: !isWeb }),
   ];
 }
 
@@ -599,7 +608,7 @@ function buildContextMenu(params) {
   items.push(item(tr('Добавить в список для чтения', 'Add to Reading List'), 'add-reading'));
   items.push(item(tr('Быстрая заметка…', 'Quick Note…'), 'quick-note'));
   items.push(sep);
-  items.push(item(tr('Режим разработчика', 'Developer Mode'), 'devtools'));
+  items.push(item(tr('Режим разработчика', 'Developer Mode'), 'devtools', { checked: devModeOn }));
   return items;
 }
 

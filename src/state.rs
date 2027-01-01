@@ -95,6 +95,7 @@ pub struct Guest {
     pub last_pointer: (f64, f64),
     pub suspended: bool,
     pub native_glass: bool,
+    pub inspector_open: bool,
 }
 
 pub struct WindowState {
@@ -277,6 +278,45 @@ impl AppState {
             "dark" => true,
             "light" => false,
             _ => self.system_dark.get(),
+        }
+    }
+
+    pub fn set_shell_devtools_open(&self, window_id: u32, open: bool) {
+        let changed = {
+            let mut windows = self.windows.borrow_mut();
+            match windows.get_mut(&window_id) {
+                Some(win) if win.shell_devtools_open != open => {
+                    win.shell_devtools_open = open;
+                    true
+                }
+                _ => false,
+            }
+        };
+        if changed {
+            self.send_shell_event(
+                window_id,
+                "shell:devtools-state",
+                &json!({ "open": open }),
+            );
+        }
+    }
+
+    pub fn set_guest_inspector_open(&self, window_id: u32, guest_id: u64, open: bool) {
+        let changed = {
+            let mut windows = self.windows.borrow_mut();
+            match windows
+                .get_mut(&window_id)
+                .and_then(|win| win.guests.get_mut(&guest_id))
+            {
+                Some(guest) if guest.inspector_open != open => {
+                    guest.inspector_open = open;
+                    true
+                }
+                _ => false,
+            }
+        };
+        if changed {
+            self.emit_guest_event(window_id, guest_id, "devtools-state", json!({ "open": open }));
         }
     }
 
@@ -876,6 +916,12 @@ impl AppState {
             native_glass_notified: false,
         };
         self.windows.borrow_mut().insert(window_id, win_state);
+        if let Some(inspector) = shell.inspector() {
+            let state_shell_inspector = self.clone();
+            inspector.connect_closed(move |_| {
+                state_shell_inspector.set_shell_devtools_open(window_id, false);
+            });
+        }
         let _ = session;
         let url = if is_private {
             "serengeti://shell/index.html?private=1"
@@ -1230,6 +1276,7 @@ impl AppState {
             last_pointer: (0.0, 0.0),
             suspended: false,
             native_glass: false,
+            inspector_open: false,
         };
         {
             let mut windows = self.windows.borrow_mut();
@@ -1242,6 +1289,12 @@ impl AppState {
         let _ = (profile_id, is_private);
 
         // Signals
+        if let Some(inspector) = webview.inspector() {
+            let state_inspector = self.clone();
+            inspector.connect_closed(move |_| {
+                state_inspector.set_guest_inspector_open(window_id, guest_id, false);
+            });
+        }
         let state_load = self.clone();
         webview.connect_load_changed(move |_wv, event| {
             state_load.on_guest_load_changed(window_id, guest_id, event);

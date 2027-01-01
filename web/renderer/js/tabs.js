@@ -150,6 +150,7 @@ export function createTab(options = {}) {
     pendingErrorUrl: '',
     lazy: !!options.lazy,
     suspended: false,
+    devtoolsOpen: false,
   };
   tab.title = normalizeTabTitle(tab);
   tab.topic = core.topicForUrl(tab.url, tab.title);
@@ -435,6 +436,10 @@ function attachWebviewEvents(tab, webview) {
 
   webview.addEventListener('enter-html-full-screen', () => emit('html-fullscreen', { tabId: tab.id, active: true }));
   webview.addEventListener('leave-html-full-screen', () => emit('html-fullscreen', { tabId: tab.id, active: false }));
+  webview.addEventListener('devtools-state', (event) => {
+    tab.devtoolsOpen = !!(event && event.open);
+    emit('devtools:changed', { tabId: tab.id, open: tab.devtoolsOpen });
+  });
   webview.addEventListener('crashed', () => {
     emit('tab:crashed', { tabId: tab.id });
   });
