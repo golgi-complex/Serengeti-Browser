@@ -176,8 +176,7 @@ const SETTINGS_PANELS = [
   { id: 'privacy', icon: 'shield', label: ['Конфиденциальность', 'Privacy'] },
   { id: 'passwords', icon: 'key', label: ['Пароли', 'Passwords'] },
   { id: 'websites', icon: 'globe', label: ['Веб-сайты', 'Websites'] },
-  { id: 'extensions', icon: 'sparkles', label: ['Расширения', 'Extensions'] },
-  { id: 'advanced', icon: 'sliders', label: ['Дополнения', 'Advanced'] },
+  { id: 'advanced', icon: 'sliders', label: ['Дополнительно', 'Advanced'] },
   { id: 'about', icon: 'info', label: ['О программе', 'About'] },
 ];
 
@@ -214,7 +213,6 @@ function renderSettings() {
     case 'privacy': body = settingsPrivacyPanel(); break;
     case 'passwords': body = settingsPasswordsPanel(); break;
     case 'websites': body = settingsWebsitesPanel(); break;
-    case 'extensions': body = settingsExtensionsPanel(); break;
     case 'advanced': body = settingsAdvancedPanel(); break;
     case 'about': body = settingsAboutPanel(); break;
     default: body = settingsGeneralPanel(); break;
@@ -431,7 +429,7 @@ function settingsWebsitesPanel() {
     `<div class="settings-note">${tr('Сброс возвращает масштаб, разрешения и тему сайта к значениям по умолчанию.', 'Reset returns zoom, permissions and theme for a website to defaults.')}</div>`;
 }
 
-function settingsExtensionsPanel() {
+function settingsAdvancedPanel() {
   const s = state.settings;
   return `<div class="settings-section-title">${tr('Встроенные возможности', 'Built-in Extensions')}</div>` +
     `<div class="settings-group">` +
@@ -442,14 +440,9 @@ function settingsExtensionsPanel() {
     `</div>` +
     `<div class="settings-section-title">${tr('Совместимость', 'Compatibility')}</div>` +
     `<div class="settings-group">` +
-      row(tr('Движок страниц', 'Page engine'), tr('WebKitGTK · оболочка на Rust · изолированные вкладки', 'WebKitGTK · Rust host · isolated tabs'), `<span class="settings-row-sub">${esc(window.serengeti.versions.webkit || window.serengeti.versions.chrome || 'WebKitGTK 6.0')}</span>`) +
       row(tr('Совместимый User-Agent', 'Compatible User-Agent'), tr('Сайты получают идентификатор Safari 27.3 для корректного отображения', 'Websites receive a Safari 27.3 identity for consistent rendering'), `<span class="settings-row-sub">Safari 27.3</span>`) +
-    `</div>`;
-}
-
-function settingsAdvancedPanel() {
-  const s = state.settings;
-  return `<div class="settings-section-title">${tr('Загрузки', 'Downloads')}</div>` +
+    `</div>` +
+    `<div class="settings-section-title">${tr('Загрузки', 'Downloads')}</div>` +
     `<div class="settings-group">` +
       row(tr('Спрашивать, где сохранить файл', 'Ask where to save each file'), tr('Перед загрузкой открывать диалог выбора папки', 'Show a save dialog before each download'), sw('askDownloadLocation', !!s.askDownloadLocation)) +
     `</div>` +
