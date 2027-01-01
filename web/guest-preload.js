@@ -456,6 +456,7 @@
   const pendingShadowRoots = new Set();
   let fixedScanTimer = null;
   let insetResizeTimer = null;
+  let insetObserverAttached = false;
 
   const FIXED_SELECTOR = [
     'body > *', 'header', 'nav', 'footer', 'aside',
@@ -586,6 +587,7 @@
 
   function remoteDiscoverShadowsIn(root) {
     if (!root || !root.querySelectorAll) return;
+    if (root.nodeType === 1 && root.shadowRoot) remoteObserveShadowRoot(root);
     let all;
     try { all = root.querySelectorAll('*'); } catch (_) { return; }
     for (const el of all) {
@@ -608,7 +610,10 @@
     const addRoot = (root) => {
       if (!root || !root.querySelectorAll) return;
       try {
-        root.querySelectorAll(FIXED_SELECTOR).forEach((el) => out.add(el));
+        root.querySelectorAll(FIXED_SELECTOR).forEach((el) => {
+          out.add(el);
+          if (el.shadowRoot) remoteObserveShadowRoot(el);
+        });
       } catch (_) { /* ignore */ }
     };
     addRoot(document);
@@ -818,7 +823,14 @@
     }, 200);
   }, { passive: true });
 
+  function remoteAttachInsetObserver() {
+    if (insetObserverAttached || !document.documentElement) return;
+    insetObserverAttached = true;
+    remoteObserveMutations(document.documentElement);
+  }
+
   const remoteBootInset = () => {
+    remoteAttachInsetObserver();
     remoteEnsureInsetStyle();
     remoteDiscoverShadowsIn(document);
     if (chromeInset > 0) {
@@ -844,8 +856,9 @@
     if (chromeInset > 0) { remoteScanRoots(false); remoteScanFixedTop(false); }
   }, 2200);
 
-  if (window.MutationObserver && document.documentElement) {
-    remoteObserveMutations(document.documentElement);
+  remoteAttachInsetObserver();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', remoteAttachInsetObserver, { once: true });
   }
   let lastHref = '';
   function reportLink(href) {
