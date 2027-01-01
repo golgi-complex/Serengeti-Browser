@@ -23,7 +23,7 @@ import {
 } from './popovers.js';
 import {
   initModals, closeModal, isModalOpen, activeModalType, dismissModalWithEscape, openSettings, openPrivacyReport,
-  openStartEditor, openQuickNote, openMonitorDialog, openClearDataDialog, openBookmarkDialog, openGroupDialog,
+  openStartEditor, openQuickNote, openMonitorDialog, openClearDataDialog, openBookmarkDialog, openFavoriteDialog, openGroupDialog,
   openShortcuts, openAbout, openPermissionPrompt, openPasswordPrompt,
 } from './modals.js';
 
@@ -483,25 +483,6 @@ async function copyCurrentLink() {
   await copyText(tab.url, tr('Ссылка скопирована', 'Link copied'));
 }
 
-async function addCurrentFavorite() {
-  const tab = activeTab();
-  if (!tab || !/^https?:/i.test(tab.url)) {
-    showToast(tr('Эту страницу нельзя добавить в избранное', 'This page can’t be added to Favorites'));
-    return;
-  }
-  try {
-    const existed = (state.data.favorites || []).some((f) => f.url === tab.url);
-    const item = await api('favorites:add', { title: tab.title, url: tab.url });
-    state.data.favorites = state.data.favorites || [];
-    if (item && !state.data.favorites.some((f) => f.id === item.id)) state.data.favorites.push(item);
-    refreshChrome();
-    emit('state:refreshed');
-    showToast(existed ? tr('Сайт уже в избранном', 'Already in Favorites') : tr('Добавлено в избранное', 'Added to Favorites'), 'star-filled');
-  } catch (_) {
-    showToast(tr('Не удалось добавить в избранное', 'Could not add to Favorites'));
-  }
-}
-
 function removeFavorite(id, url) {
   const favorites = state.data.favorites || [];
   const removed = favorites.find((f) => (id && f.id === id) || (url && f.url === url));
@@ -671,7 +652,7 @@ const menuActions = {
   'open-closed-entry': (entry) => { if (entry && entry.url) createTab({ url: entry.url, title: entry.title, pinned: !!entry.pinned, activate: true }); },
   'clear-history': () => openClearDataDialog(),
   'add-bookmark': () => openBookmarkDialog(),
-  'add-favorite': () => addCurrentFavorite(),
+  'add-favorite': () => openFavoriteDialog(),
   'remove-favorite': (id, url) => removeFavorite(id, url),
   'add-reading': () => addCurrentReading(),
   'devtools': () => openWebInspector(),

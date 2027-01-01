@@ -106,6 +106,7 @@ function renderActiveModal(preserveScroll = true, focus = false) {
     case 'monitor': html = renderMonitorDialog(); break;
     case 'clear-data': html = renderClearData(); break;
     case 'bookmark': html = renderBookmarkDialog(); break;
+    case 'favorite': html = renderFavoriteDialog(); break;
     case 'group': html = renderGroupDialog(); break;
     case 'shortcuts': html = renderShortcuts(); break;
     case 'about': html = renderAbout(); break;
@@ -708,6 +709,33 @@ function renderClearData() {
   `</div>`;
 }
 
+export function openFavoriteDialog(prefill = {}) {
+  const tab = activeTab();
+  const isWeb = !!(tab && /^https?:/i.test(tab.url));
+  openModal({
+    type: 'favorite',
+    title: prefill.title || (isWeb ? tab.title : ''),
+    url: prefill.url || (isWeb ? tab.url : ''),
+  }, { focus: false });
+  const input = modalLayer.querySelector('#fav-dialog-title');
+  if (input) { input.focus(); input.select(); }
+}
+
+function renderFavoriteDialog() {
+  const m = activeModal;
+  return `<div class="sheet narrow-sheet favorite-sheet" role="dialog" aria-modal="true">` +
+    `<div class="sheet-header"><div><div class="sheet-title">${tr('Добавить в избранное', 'Add to Favorites')}</div><div class="sheet-subtitle">${tr('Сайт появится на стартовой странице и в строке избранного', 'The site will appear on the Start Page and in the Favorites Bar')}</div></div>` +
+    `<button class="sheet-close" type="button" data-ov-action="modal-close" aria-label="${tr('Закрыть', 'Close')}">${icon('close', 12)}</button></div>` +
+    `<div class="sheet-body">` +
+      `<div class="field"><label class="field-label" for="fav-dialog-title">${tr('Заголовок', 'Title')}</label><input class="text-input" id="fav-dialog-title" type="text" value="${esc(m.title || '')}" placeholder="${tr('Например, Мой сайт', 'For example, My Website')}" autocomplete="off"></div>` +
+      `<div class="field"><label class="field-label" for="fav-dialog-url">${tr('URL адрес сайта', 'Website URL')}</label><input class="text-input" id="fav-dialog-url" type="text" value="${esc(m.url || '')}" placeholder="https://example.com" spellcheck="false" autocomplete="off"></div>` +
+    `</div>` +
+    `<div class="sheet-footer"><span class="spread"></span>` +
+    `<button class="btn" type="button" data-ov-action="modal-close">${tr('Отмена', 'Cancel')}</button>` +
+    `<button class="btn primary" type="button" data-ov-action="favorite-save">${tr('Сохранить', 'Save')}</button></div>` +
+  `</div>`;
+}
+
 export function openBookmarkDialog(prefill = {}) {
   const tab = activeTab();
   const url = prefill.url || (tab && /^https?:/i.test(tab.url) ? tab.url : '');
@@ -996,7 +1024,7 @@ function onModalKeydown(event) {
     return;
   }
   if (target.tagName === 'SELECT') return;
-  const map = { 'quick-note': 'quick-note-save', bookmark: 'bookmark-save', group: 'group-save', monitor: 'monitor-add' };
+  const map = { 'quick-note': 'quick-note-save', bookmark: 'bookmark-save', favorite: 'favorite-save', group: 'group-save', monitor: 'monitor-add' };
   if (map[activeModal.type] && (target.tagName === 'INPUT')) {
     event.preventDefault();
     const fake = { target: { closest: () => ({ dataset: { ovAction: map[activeModal.type] } }) }, preventDefault() {}, stopPropagation() {} };
@@ -1009,7 +1037,7 @@ async function onModalClick(event) {
   if (!target) {
     if (event.target === modalLayer && activeModal) {
       const type = activeModal.type;
-      if (type !== 'permission' && type !== 'password-save' && type !== 'quick-note' && type !== 'bookmark') closeModal();
+      if (type !== 'permission' && type !== 'password-save' && type !== 'quick-note' && type !== 'bookmark' && type !== 'favorite') closeModal();
     }
     return;
   }
@@ -1181,6 +1209,28 @@ async function onModalClick(event) {
           closeModal();
           showToast(tr('Данные очищены', 'Data cleared'), 'check');
         } catch (_) { showToast(tr('Не удалось очистить данные', 'Could not clear data')); }
+        break;
+      }
+      case 'favorite-save': {
+        const title = (modalLayer.querySelector('#fav-dialog-title')?.value || '').trim();
+        const url = (modalLayer.querySelector('#fav-dialog-url')?.value || '').trim();
+        if (!url) { showToast(tr('Введите URL адрес сайта', 'Enter a website URL')); break; }
+        try {
+          const item = await api('favorites:add', { title, url });
+          state.data.favorites = state.data.favorites || [];
+          if (item && !state.data.favorites.some((f) => f.id === item.id || f.url === item.url)) {
+            state.data.favorites.push(item);
+          } else if (item) {
+            const idx = state.data.favorites.findIndex((f) => f.id === item.id || f.url === item.url);
+            if (idx >= 0) state.data.favorites[idx] = item;
+          }
+          closeModal();
+          refreshChrome();
+          emit('state:refreshed');
+          showToast(tr('Добавлено в избранное', 'Added to Favorites'), 'star-filled');
+        } catch (_) {
+          showToast(tr('Не удалось добавить в избранное', 'Could not add to Favorites'));
+        }
         break;
       }
       case 'bookmark-save': {

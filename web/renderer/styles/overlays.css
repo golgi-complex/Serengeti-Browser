@@ -1274,6 +1274,7 @@ html[data-theme='dark'] .layout-preview.vertical .lp-side { background: rgba(19,
 /* Permission prompt, password prompt, notes, monitors ------------------------ */
 
 .sheet.narrow-sheet { width: min(440px, calc(100vw - 80px)); }
+.sheet.favorite-sheet { width: min(380px, calc(100vw - 80px)); }
 .permission-sheet .sheet-body { padding-top: 10px; }
 .permission-card { display: flex; align-items: flex-start; gap: 14px; }
 .permission-icon {
