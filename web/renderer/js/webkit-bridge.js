@@ -189,6 +189,7 @@
     '.tab-overview-backdrop',
     '.modal-layer',
     '.sheet',
+    '.favorite-sheet .text-input',
     '.settings-window',
     '.status-pill',
     '.zoom-hud',
@@ -209,6 +210,7 @@
     { sel: '.menu', kind: 'menu', blur: 34, sat: 1.8, order: 150 },
     { sel: '.modal-layer', kind: 'modal', blur: 10, sat: 1.15, order: 200 },
     { sel: '.sheet.favorite-sheet', kind: 'favorite-sheet', blur: 34, sat: 1.8, order: 201 },
+    { sel: '.favorite-sheet .text-input', kind: 'favorite-input', blur: 36, sat: 1.95, order: 202 },
     { sel: '.toast', kind: 'toast', blur: 24, sat: 1.6, order: 320 },
     { sel: '.drop-overlay', kind: 'drop', blur: 8, sat: 1, order: 400 },
   ];

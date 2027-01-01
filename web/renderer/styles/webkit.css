@@ -179,6 +179,8 @@ html.sg-backdrop-band .chrome-glass::after {
 .sidebar,
 .tab-overview-backdrop,
 .modal-layer,
+.sheet.favorite-sheet,
+.favorite-sheet .text-input,
 .status-pill,
 .zoom-hud,
 .toast,
@@ -323,6 +325,18 @@ html.sg-backdrop-band .chrome-glass::after {
   --sg-tint-rgb: var(--panel-rgb);
   --sg-tint-alpha: 0.68;
 }
+.sheet.favorite-sheet {
+  --sg-tint-rgb: var(--panel-rgb);
+  --sg-tint-alpha: 0.58;
+}
+.favorite-sheet .text-input {
+  --sg-tint-rgb: var(--glass-rgb);
+  --sg-tint-alpha: calc(0.18 + var(--glass-alpha) * 0.5);
+}
+.favorite-sheet .text-input:focus {
+  --sg-tint-rgb: var(--panel-rgb);
+  --sg-tint-alpha: 0.888;
+}
 .suggestions-panel {
   --sg-tint-rgb: var(--panel-rgb);
   --sg-tint-alpha: 0.68;
@@ -385,6 +399,8 @@ html.sg-native-glass .status-pill,
 html.sg-native-glass .zoom-hud,
 html.sg-native-glass .toast,
 html.sg-native-glass .modal-layer,
+html.sg-native-glass .sheet.favorite-sheet,
+html.sg-native-glass .favorite-sheet .text-input,
 html.sg-native-glass .drop-overlay {
   background-image: none !important;
 }
@@ -415,6 +431,14 @@ html.sg-native-glass .suggestions-panel {
   -webkit-backdrop-filter: blur(34px) saturate(1.8) !important;
   backdrop-filter: blur(34px) saturate(1.8) !important;
 }
+html.sg-native-glass .sheet.favorite-sheet {
+  -webkit-backdrop-filter: blur(34px) saturate(1.8) !important;
+  backdrop-filter: blur(34px) saturate(1.8) !important;
+}
+html.sg-native-glass .favorite-sheet .text-input {
+  -webkit-backdrop-filter: blur(36px) saturate(1.95) !important;
+  backdrop-filter: blur(36px) saturate(1.95) !important;
+}
 html.sg-native-glass .status-pill {
   -webkit-backdrop-filter: blur(24px) saturate(1.7) !important;
   backdrop-filter: blur(24px) saturate(1.7) !important;
@@ -430,10 +454,6 @@ html.sg-native-glass .toast {
 html.sg-native-glass .modal-layer {
   -webkit-backdrop-filter: blur(10px) saturate(1.15) !important;
   backdrop-filter: blur(10px) saturate(1.15) !important;
-}
-html.sg-native-glass .sheet.favorite-sheet {
-  -webkit-backdrop-filter: blur(34px) saturate(1.8) !important;
-  backdrop-filter: blur(34px) saturate(1.8) !important;
 }
 html.sg-native-glass .drop-overlay {
   -webkit-backdrop-filter: blur(8px) !important;
