@@ -1274,7 +1274,8 @@ html[data-theme='dark'] .layout-preview.vertical .lp-side { background: rgba(19,
 /* Permission prompt, password prompt, notes, monitors ------------------------ */
 
 .sheet.narrow-sheet { width: min(440px, calc(100vw - 80px)); }
-.sheet.favorite-sheet {
+.sheet.favorite-sheet,
+.sheet.bookmark-sheet {
   width: min(380px, calc(100vw - 80px));
   background: rgba(var(--panel-rgb), 0.62);
   border-color: var(--glass-border);
@@ -1282,7 +1283,8 @@ html[data-theme='dark'] .layout-preview.vertical .lp-side { background: rgba(19,
   backdrop-filter: blur(34px) saturate(1.8);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.42), 0 6px 18px rgba(0, 0, 0, 0.18), inset 0 0.5px 0 rgba(255, 255, 255, 0.38);
 }
-.favorite-sheet .text-input {
+.favorite-sheet .text-input,
+.bookmark-sheet .text-input {
   height: 36px;
   padding: 0 14px;
   border-radius: 18px;
@@ -1296,11 +1298,13 @@ html[data-theme='dark'] .layout-preview.vertical .lp-side { background: rgba(19,
   font-weight: 450;
   letter-spacing: -0.006em;
 }
-.favorite-sheet .text-input::placeholder {
+.favorite-sheet .text-input::placeholder,
+.bookmark-sheet .text-input::placeholder {
   color: var(--glass-icon);
   opacity: 0.66;
 }
-.favorite-sheet .text-input:focus {
+.favorite-sheet .text-input:focus,
+.bookmark-sheet .text-input:focus {
   background: rgba(var(--panel-rgb), 0.86);
   border-color: rgba(10, 124, 255, 0.5);
   box-shadow: 0 0 0 3.5px rgba(10, 124, 255, 0.2), 0 10px 28px rgba(0, 0, 0, 0.18), var(--glass-inner);

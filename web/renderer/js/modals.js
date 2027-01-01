@@ -756,7 +756,7 @@ export function openBookmarkDialog(prefill = {}) {
 
 function renderBookmarkDialog() {
   const m = activeModal;
-  return `<div class="sheet narrow-sheet" role="dialog" aria-modal="true">` +
+  return `<div class="sheet narrow-sheet bookmark-sheet" role="dialog" aria-modal="true">` +
     `<div class="sheet-header"><div><div class="sheet-title">${m.id ? tr('Изменить закладку', 'Edit Bookmark') : tr('Добавить закладку', 'Add Bookmark')}</div><div class="sheet-subtitle">${tr('Закладка будет доступна в боковой панели и в подсказках адресной строки', 'Bookmarks appear in the sidebar and address suggestions')}</div></div>` +
     `<button class="sheet-close" type="button" data-ov-action="modal-close" aria-label="${tr('Закрыть', 'Close')}">${icon('close', 12)}</button></div>` +
     `<div class="sheet-body">` +
