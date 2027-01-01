@@ -304,6 +304,21 @@ export function openFavoriteContextMenu(favorite, clientX, clientY) {
   openRoot(items, clientX, clientY, { id: 'favorite-context' });
 }
 
+function buildStartContextMenu() {
+  const tab = activeTab();
+  return [
+    item(tr('Назад', 'Back'), () => runMenuAction('go-back'), { disabled: !(tab && tab.canGoBack) }),
+    item(tr('Вперёд', 'Forward'), () => runMenuAction('go-forward'), { disabled: !(tab && tab.canGoForward) }),
+    item(tr('Обновить страницу', 'Reload Page'), () => runMenuAction('reload')),
+    sep,
+    item(tr('Добавить в избранное', 'Add to Favorites'), () => runMenuAction('add-favorite')),
+    item(tr('Добавить закладку', 'Add Bookmark'), () => runMenuAction('add-bookmark')),
+    item(tr('Быстрая заметка...', 'Quick Note...'), () => runMenuAction('quick-note')),
+    sep,
+    item(tr('Настроить стартовую страницу', 'Customize Start Page'), () => runMenuAction('edit-start')),
+  ];
+}
+
 function buildFavoriteContextMenu(favorite) {
   const { id, url } = favorite || {};
   const existing = (state.data.favorites || []).find((f) =>
@@ -541,6 +556,9 @@ export function buildPageMenu(tab) {
 function buildContextMenu(params) {
   if (params.favoriteURL || params.favoriteId) {
     return buildFavoriteContextMenu({ id: params.favoriteId || '', url: params.favoriteURL || '' });
+  }
+  if (params.startPage && params.startEmpty) {
+    return buildStartContextMenu();
   }
   const items = [];
   const { linkURL, linkText, selectionText, isEditable, srcURL, mediaType, editFlags } = params;

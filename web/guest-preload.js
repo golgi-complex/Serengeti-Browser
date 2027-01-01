@@ -19,6 +19,8 @@
 
   const isInternalPage = location.protocol === 'serengeti:' ||
     (location.protocol === 'file:' && new URLSearchParams(location.search || '').has('sg'));
+  const isStartPage = (location.protocol === 'serengeti:' && location.pathname.startsWith('/start')) ||
+    (location.protocol === 'file:' && new URLSearchParams(location.search || '').get('sg') === 'start');
 
   let invokeSeq = 0;
   const pendingInvokes = new Map();
@@ -153,7 +155,9 @@
     const media = target.closest('video, audio');
     const editableEl = target.closest('input, textarea, [contenteditable=""], [contenteditable="true"]');
     const favoriteEl = target.closest('.favorite[data-open]');
+    const startContentEl = target.closest('button, a, input, textarea, select, [contenteditable=""], [contenteditable="true"], img, .glass-card, .start-section-head, .start-edit-button');
     const selection = window.getSelection ? String(window.getSelection().toString() || '') : '';
+    const startEmpty = isStartPage && !startContentEl && !anchor && !image && !media && !editableEl && !favoriteEl && !selection;
     const params = {
       x: Math.round(event.clientX),
       y: Math.round(event.clientY),
@@ -168,6 +172,8 @@
       misspelledWord: '',
       favoriteId: favoriteEl ? (favoriteEl.getAttribute('data-favorite-id') || '') : '',
       favoriteURL: favoriteEl ? (absoluteHttpUrl(favoriteEl.getAttribute('data-open')) || String(favoriteEl.getAttribute('data-open') || '')) : '',
+      startPage: isStartPage,
+      startEmpty,
       editFlags: {
         canUndo: true, canRedo: true, canCut: !!editableEl, canCopy: true, canPaste: !!editableEl,
       },
