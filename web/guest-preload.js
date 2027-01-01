@@ -456,70 +456,6 @@
   const pendingShadowRoots = new Set();
   let fixedScanTimer = null;
   let insetResizeTimer = null;
-  let insetObserverAttached = false;
-  const inlineOrig = new Map();
-  const htmlInsetOrig = {};
-  let htmlInsetApplied = false;
-
-  // CSSOM inline styles are used as the primary mechanism for positioning shifted
-  // elements: unlike injected <style> rules they also work on pages with strict
-  // CSP (style-src) and beat the page's own inline declarations.
-  function remoteSaveInline(el, props) {
-    let rec = inlineOrig.get(el);
-    if (!rec) { rec = {}; inlineOrig.set(el, rec); }
-    for (const prop of props) {
-      if (!(prop in rec)) {
-        rec[prop] = [el.style.getPropertyValue(prop), el.style.getPropertyPriority(prop)];
-      }
-    }
-  }
-
-  function remoteRestoreInlineProp(el, prop) {
-    const rec = inlineOrig.get(el);
-    if (!rec || !(prop in rec)) return false;
-    const [value, priority] = rec[prop];
-    if (value) el.style.setProperty(prop, value, priority);
-    else el.style.removeProperty(prop);
-    delete rec[prop];
-    if (Object.keys(rec).length === 0) inlineOrig.delete(el);
-    return true;
-  }
-
-  function remoteRestoreInline(el) {
-    const rec = inlineOrig.get(el);
-    if (!rec) return;
-    for (const prop of Object.keys(rec)) {
-      const [value, priority] = rec[prop];
-      if (value) el.style.setProperty(prop, value, priority);
-      else el.style.removeProperty(prop);
-    }
-    inlineOrig.delete(el);
-  }
-
-  function remoteApplyRootInset(inset) {
-    const root = document.documentElement;
-    if (!root) return;
-    root.style.setProperty('--sg-chrome-inset', (inset > 0 ? inset : 0) + 'px');
-    root.classList.toggle('sg-chrome-inset', inset > 0);
-    if (inset > 0) {
-      if (!htmlInsetApplied) {
-        htmlInsetApplied = true;
-        for (const prop of ['padding-top', 'scroll-padding-top', 'box-sizing']) {
-          htmlInsetOrig[prop] = [root.style.getPropertyValue(prop), root.style.getPropertyPriority(prop)];
-        }
-      }
-      root.style.setProperty('padding-top', 'var(--sg-chrome-inset)', 'important');
-      root.style.setProperty('scroll-padding-top', 'var(--sg-chrome-inset)', 'important');
-      root.style.setProperty('box-sizing', 'border-box', 'important');
-    } else if (htmlInsetApplied) {
-      htmlInsetApplied = false;
-      for (const prop of Object.keys(htmlInsetOrig)) {
-        const [value, priority] = htmlInsetOrig[prop];
-        if (value) root.style.setProperty(prop, value, priority);
-        else root.style.removeProperty(prop);
-      }
-    }
-  }
 
   const FIXED_SELECTOR = [
     'body > *', 'header', 'nav', 'footer', 'aside',
@@ -581,7 +517,6 @@
     if (el.classList.contains('sg-fixed-inset')) el.classList.remove('sg-fixed-inset');
     if (el.classList.contains('sg-fixed-overlay')) el.classList.remove('sg-fixed-overlay');
     el.style.removeProperty('--sg-fixed-top');
-    remoteRestoreInline(el);
     try { delete el.dataset.sgOrigTop; } catch (_) { /* ignore */ }
     fixedShiftEls.delete(el);
     fixedOverlayEls.delete(el);
@@ -651,7 +586,6 @@
 
   function remoteDiscoverShadowsIn(root) {
     if (!root || !root.querySelectorAll) return;
-    if (root.nodeType === 1 && root.shadowRoot) remoteObserveShadowRoot(root);
     let all;
     try { all = root.querySelectorAll('*'); } catch (_) { return; }
     for (const el of all) {
@@ -674,10 +608,7 @@
     const addRoot = (root) => {
       if (!root || !root.querySelectorAll) return;
       try {
-        root.querySelectorAll(FIXED_SELECTOR).forEach((el) => {
-          out.add(el);
-          if (el.shadowRoot) remoteObserveShadowRoot(el);
-        });
+        root.querySelectorAll(FIXED_SELECTOR).forEach((el) => out.add(el));
       } catch (_) { /* ignore */ }
     };
     addRoot(document);
@@ -767,7 +698,6 @@
         continue;
       }
       if (!already) {
-        remoteSaveInline(el, ['top', 'max-height']);
         el.dataset.sgOrigTop = String(top);
         el.style.setProperty('--sg-fixed-top', top + 'px');
         lastFixedShift = '';
@@ -775,17 +705,11 @@
       if (isOverlay) {
         if (el.classList.contains('sg-fixed-inset')) el.classList.remove('sg-fixed-inset');
         el.classList.add('sg-fixed-overlay');
-        remoteSaveInline(el, ['max-height']);
-        el.style.setProperty('top', 'calc(var(--sg-fixed-top, 0px) + var(--sg-chrome-inset, 0px))', 'important');
-        el.style.setProperty('max-height', 'calc(100vh - var(--sg-chrome-inset, 0px))', 'important');
         fixedShiftEls.delete(el);
         fixedOverlayEls.add(el);
       } else {
         if (el.classList.contains('sg-fixed-overlay')) el.classList.remove('sg-fixed-overlay');
         el.classList.add('sg-fixed-inset');
-        el.style.setProperty('top', 'calc(var(--sg-fixed-top, 0px) + var(--sg-fixed-shift, 0px))', 'important');
-        const rec = inlineOrig.get(el);
-        if (rec && 'max-height' in rec) remoteRestoreInlineProp(el, 'max-height');
         fixedOverlayEls.delete(el);
         fixedShiftEls.add(el);
         lastFixedShift = '';
@@ -805,7 +729,6 @@
     if (!(el instanceof Element)) return;
     if (el.classList.contains('sg-root-inset')) el.classList.remove('sg-root-inset');
     el.style.removeProperty('--sg-root-top');
-    remoteRestoreInline(el);
     try { delete el.dataset.sgRootTop; } catch (_) { /* ignore */ }
     rootShiftEls.delete(el);
   }
@@ -845,12 +768,10 @@
         continue;
       }
       if (!already) {
-        remoteSaveInline(el, ['top']);
         el.dataset.sgRootTop = String(top);
         el.style.setProperty('--sg-root-top', top + 'px');
         el.classList.add('sg-root-inset');
       }
-      el.style.setProperty('top', 'calc(var(--sg-root-top, 0px) + var(--sg-chrome-inset, 0px))', 'important');
       rootShiftEls.add(el);
     }
   }
@@ -869,7 +790,9 @@
       document.addEventListener('DOMContentLoaded', () => remoteApplyChromeLayout(data), { once: true });
       return;
     }
-    remoteApplyRootInset(chromeInset);
+    const root = document.documentElement;
+    root.style.setProperty('--sg-chrome-inset', chromeInset + 'px');
+    root.classList.toggle('sg-chrome-inset', chromeInset > 0);
     lastFixedShift = '';
     remoteUpdateFixedShift(true);
     remoteScanRoots(false);
@@ -895,18 +818,14 @@
     }, 200);
   }, { passive: true });
 
-  function remoteAttachInsetObserver() {
-    if (insetObserverAttached || !document.documentElement) return;
-    insetObserverAttached = true;
-    remoteObserveMutations(document.documentElement);
-  }
-
   const remoteBootInset = () => {
-    remoteAttachInsetObserver();
     remoteEnsureInsetStyle();
     remoteDiscoverShadowsIn(document);
     if (chromeInset > 0) {
-      remoteApplyRootInset(chromeInset);
+      if (document.documentElement) {
+        document.documentElement.style.setProperty('--sg-chrome-inset', chromeInset + 'px');
+        document.documentElement.classList.add('sg-chrome-inset');
+      }
       lastFixedShift = '';
       remoteUpdateFixedShift(true);
       remoteScanRoots(false);
@@ -925,9 +844,9 @@
     if (chromeInset > 0) { remoteScanRoots(false); remoteScanFixedTop(false); }
   }, 2200);
 
-  remoteAttachInsetObserver();
-  if (document.readyState !== 'loading') remoteAttachInsetObserver();
-  else document.addEventListener('DOMContentLoaded', remoteAttachInsetObserver, { once: true });
+  if (window.MutationObserver && document.documentElement) {
+    remoteObserveMutations(document.documentElement);
+  }
   let lastHref = '';
   function reportLink(href) {
     if (href === lastHref) return;
