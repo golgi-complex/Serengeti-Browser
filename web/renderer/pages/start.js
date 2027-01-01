@@ -110,7 +110,7 @@
 
   function renderFavorites(settings) {
     if (!settings.startSections.favorites) return '';
-    const favorites = data.favorites || [];
+    const favorites = (data.favorites || []).slice(0, 16);
     const body = favorites.length
       ? `<div class="favorites-grid">${favorites.map((fav) =>
           `<button class="favorite" type="button" data-favorite-id="${esc(fav.id || '')}" data-open="${esc(fav.url)}" title="${esc(fav.url)}">` +

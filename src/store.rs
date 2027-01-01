@@ -233,6 +233,9 @@ impl Store {
             if let Some(raw_profile) = raw_data.get(&id) {
                 let base = defaults::default_profile_data();
                 let mut merged = merge_profile_data(&base, raw_profile);
+                if let Some(list) = merged.get_mut("favorites").and_then(|v| v.as_array_mut()) {
+                    list.truncate(16);
+                }
                 // Migrate the legacy built-in reading-list item to a neutral article.
                 if let Some(list) = merged.get_mut("readingList").and_then(|v| v.as_array_mut()) {
                     for item in list.iter_mut() {

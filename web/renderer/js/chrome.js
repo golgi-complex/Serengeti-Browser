@@ -980,7 +980,7 @@ function updateFavoritesBar() {
   favoritesBar.hidden = !show;
   favoritesBar.classList.toggle('with-sidebar', state.ui.sidebarOpen);
   if (!show) return;
-  const favorites = state.data.favorites || [];
+  const favorites = (state.data.favorites || []).slice(0, 16);
   let nextFavoritesHtml;
   if (!favorites.length) {
     nextFavoritesHtml = `<span class="favorites-empty">${tr('Нет избранных сайтов', 'No favorites yet')}</span>`;

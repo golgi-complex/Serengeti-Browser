@@ -633,6 +633,14 @@ pub fn dispatch(state: &Rc<AppState>, window_id: u32, req_id: u64, channel: &str
                     {
                         return existing.clone();
                     }
+                    if data
+                        .get("favorites")
+                        .and_then(|v| v.as_array())
+                        .map(|arr| arr.len() >= 16)
+                        .unwrap_or(false)
+                    {
+                        return Value::Null;
+                    }
                     let title_in = clean_text_arg(input.get("title"), 80);
                     let title = if title_in.is_empty() { core::title_from_url(&url) } else { title_in };
                     let color = match input.get("color").and_then(|v| v.as_str()) {

@@ -608,11 +608,9 @@ html.no-wallpaper[data-theme='light'] .start-edit-button:hover {
 @media (max-width: 960px) {
   :root { --start-base-top: 102px; }
   .start { padding-left: 26px; padding-right: 26px; padding-bottom: 100px; }
-  .favorites-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .privacy-card { grid-template-columns: 1fr; gap: 16px; }
 }
 @media (max-width: 760px) {
-  .favorites-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .reading-card { grid-template-columns: 1fr; }
   .reading-item:nth-child(odd) { border-right: 0; }
   .reading-item:nth-child(n + 2) { border-top: 0.5px solid var(--card-divider); }

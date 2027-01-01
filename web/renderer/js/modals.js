@@ -581,7 +581,7 @@ function renderStartEditor() {
       sections.map(([key, label, sub]) => row(esc(tr(label[0], label[1])), esc(tr(sub[0], sub[1])), sw('startSections.' + key, !!(s.startSections && s.startSections[key])))).join('') +
       `</div><div class="settings-note">${tr('Отключённые разделы скрываются на стартовой странице, но их данные сохраняются.', 'Hidden sections disappear from the Start Page; their data is kept.')}</div>`;
   } else if (tab === 'favorites') {
-    const favorites = state.data.favorites || [];
+    const favorites = (state.data.favorites || []).slice(0, 16);
     const rows = favorites.length ? favorites.map((fav) =>
       `<div class="start-edit-row">${siteTileHtml(fav, { className: 'start-edit-tile' })}` +
       `<div class="start-edit-row-main"><div class="start-edit-row-title">${esc(fav.title)}</div><div class="start-edit-row-url">${esc(core.prettyUrl(fav.url))}</div></div>` +
@@ -1217,10 +1217,11 @@ async function onModalClick(event) {
         if (!url) { showToast(tr('Введите URL адрес сайта', 'Enter a website URL')); break; }
         try {
           const item = await api('favorites:add', { title, url });
+          if (!item) { closeModal(); break; }
           state.data.favorites = state.data.favorites || [];
-          if (item && !state.data.favorites.some((f) => f.id === item.id || f.url === item.url)) {
+          if (!state.data.favorites.some((f) => f.id === item.id || f.url === item.url)) {
             state.data.favorites.push(item);
-          } else if (item) {
+          } else {
             const idx = state.data.favorites.findIndex((f) => f.id === item.id || f.url === item.url);
             if (idx >= 0) state.data.favorites[idx] = item;
           }
