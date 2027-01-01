@@ -1274,7 +1274,14 @@ html[data-theme='dark'] .layout-preview.vertical .lp-side { background: rgba(19,
 /* Permission prompt, password prompt, notes, monitors ------------------------ */
 
 .sheet.narrow-sheet { width: min(440px, calc(100vw - 80px)); }
-.sheet.favorite-sheet { width: min(380px, calc(100vw - 80px)); }
+.sheet.favorite-sheet {
+  width: min(380px, calc(100vw - 80px));
+  background: rgba(var(--panel-rgb), 0.62);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: blur(34px) saturate(1.8);
+  backdrop-filter: blur(34px) saturate(1.8);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.42), 0 6px 18px rgba(0, 0, 0, 0.18), inset 0 0.5px 0 rgba(255, 255, 255, 0.38);
+}
 .permission-sheet .sheet-body { padding-top: 10px; }
 .permission-card { display: flex; align-items: flex-start; gap: 14px; }
 .permission-icon {

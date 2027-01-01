@@ -431,6 +431,10 @@ html.sg-native-glass .modal-layer {
   -webkit-backdrop-filter: blur(10px) saturate(1.15) !important;
   backdrop-filter: blur(10px) saturate(1.15) !important;
 }
+html.sg-native-glass .sheet.favorite-sheet {
+  -webkit-backdrop-filter: blur(34px) saturate(1.8) !important;
+  backdrop-filter: blur(34px) saturate(1.8) !important;
+}
 html.sg-native-glass .drop-overlay {
   -webkit-backdrop-filter: blur(8px) !important;
   backdrop-filter: blur(8px) !important;

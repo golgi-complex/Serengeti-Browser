@@ -208,6 +208,7 @@
     { sel: '.popover', kind: 'popover', blur: 34, sat: 1.8, order: 140 },
     { sel: '.menu', kind: 'menu', blur: 34, sat: 1.8, order: 150 },
     { sel: '.modal-layer', kind: 'modal', blur: 10, sat: 1.15, order: 200 },
+    { sel: '.sheet.favorite-sheet', kind: 'favorite-sheet', blur: 34, sat: 1.8, order: 201 },
     { sel: '.toast', kind: 'toast', blur: 24, sat: 1.6, order: 320 },
     { sel: '.drop-overlay', kind: 'drop', blur: 8, sat: 1, order: 400 },
   ];
