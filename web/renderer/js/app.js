@@ -15,7 +15,7 @@ import {
   captureTab, bootTabs, saveSessionSoon, sendToGuest, tabFaviconHtml, refreshPageTint,
 } from './tabs.js';
 import {
-  initMenus, registerMenuActions, closeMenus, isMenuOpen, openMenubar, openPageMenu, openContextMenu, openTabContextMenu, runMenuAction,
+  initMenus, registerMenuActions, closeMenus, isMenuOpen, openMenubar, openPageMenu, openContextMenu, openFavoriteContextMenu, openTabContextMenu, runMenuAction,
 } from './menus.js';
 import {
   initPopovers, closePopover, isPopoverOpen, isAnyPopoverOpen, toggleDownloadsPopover, toggleSharePopover,
@@ -502,6 +502,20 @@ async function addCurrentFavorite() {
   }
 }
 
+function removeFavorite(id, url) {
+  const favorites = state.data.favorites || [];
+  const removed = favorites.find((f) => (id && f.id === id) || (url && f.url === url));
+  if (!removed) {
+    showToast(tr('Сайт не найден в избранном', 'Site is not in Favorites'));
+    return;
+  }
+  state.data.favorites = favorites.filter((f) => f !== removed);
+  if (removed.id) api('favorites:remove', removed.id).catch(() => {});
+  refreshChrome();
+  emit('state:refreshed');
+  showToast(tr('Удалено из избранного', 'Removed from Favorites'), 'star-filled');
+}
+
 async function addCurrentReading() {
   const tab = activeTab();
   if (!tab || !/^https?:/i.test(tab.url)) {
@@ -658,6 +672,7 @@ const menuActions = {
   'clear-history': () => openClearDataDialog(),
   'add-bookmark': () => openBookmarkDialog(),
   'add-favorite': () => addCurrentFavorite(),
+  'remove-favorite': (id, url) => removeFavorite(id, url),
   'add-reading': () => addCurrentReading(),
   'devtools': () => openWebInspector(),
   'shell-devtools': () => api('window:control', 'devtools').catch(() => {}),
@@ -949,6 +964,15 @@ function setupShellListeners() {
 
   document.addEventListener('contextmenu', (event) => {
     if (event.target.closest('.tab-view webview, .menu, .popover, .modal-layer')) return;
+    const favoriteEl = event.target.closest('.favorite-pill[data-url], .favorite[data-open]');
+    if (favoriteEl) {
+      event.preventDefault();
+      openFavoriteContextMenu({
+        id: favoriteEl.dataset.favoriteId || favoriteEl.dataset.id || '',
+        url: favoriteEl.dataset.url || favoriteEl.dataset.open || '',
+      }, event.clientX, event.clientY);
+      return;
+    }
     const tabOwner = event.target.closest('.tab-pill[data-tab-id], .sidebar-row[data-tab-id]');
     if (!tabOwner) return;
     const tabId = tabOwner.dataset.tabId;

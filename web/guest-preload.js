@@ -152,6 +152,7 @@
     const image = target.closest('img[src], picture img[src]');
     const media = target.closest('video, audio');
     const editableEl = target.closest('input, textarea, [contenteditable=""], [contenteditable="true"]');
+    const favoriteEl = target.closest('.favorite[data-open]');
     const selection = window.getSelection ? String(window.getSelection().toString() || '') : '';
     const params = {
       x: Math.round(event.clientX),
@@ -165,6 +166,8 @@
       frameURL: location.href,
       mediaType: image ? 'image' : (media ? media.tagName.toLowerCase() : 'none'),
       misspelledWord: '',
+      favoriteId: favoriteEl ? (favoriteEl.getAttribute('data-favorite-id') || '') : '',
+      favoriteURL: favoriteEl ? (absoluteHttpUrl(favoriteEl.getAttribute('data-open')) || String(favoriteEl.getAttribute('data-open') || '')) : '',
       editFlags: {
         canUndo: true, canRedo: true, canCut: !!editableEl, canCopy: true, canPaste: !!editableEl,
       },

@@ -113,7 +113,7 @@
     const favorites = data.favorites || [];
     const body = favorites.length
       ? `<div class="favorites-grid">${favorites.map((fav) =>
-          `<button class="favorite" type="button" data-open="${esc(fav.url)}" title="${esc(fav.url)}">` +
+          `<button class="favorite" type="button" data-favorite-id="${esc(fav.id || '')}" data-open="${esc(fav.url)}" title="${esc(fav.url)}">` +
             siteTile(fav, '') +
             `<span class="favorite-label">${esc(fav.title || core.hostOf(fav.url))}</span>` +
           '</button>').join('')}</div>`

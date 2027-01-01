@@ -22,7 +22,7 @@ export function initMenus() {
   window.addEventListener('resize', () => { if (isMenuOpen()) closeMenus(); });
   document.addEventListener('contextmenu', (event) => {
     // Native context menus are replaced by the in-app frosted menu everywhere.
-    if (event.target.closest('.tab-pill, .sidebar-row, .site-tile, .favorite, .menu, .popover, .modal-layer')) {
+    if (event.target.closest('.tab-pill, .sidebar-row, .site-tile, .favorite, .favorite-pill, .menu, .popover, .modal-layer')) {
       // Handled by dedicated handlers where available; prevent the default Chromium menu.
       if (!event.target.closest('.tab-view webview')) event.preventDefault();
     }
@@ -296,6 +296,28 @@ export function openContextMenu(params, clientX, clientY) {
   openRoot(items, clientX, clientY, { id: 'context' });
 }
 
+export function openFavoriteContextMenu(favorite, clientX, clientY) {
+  const fav = favorite || {};
+  const url = String(fav.url || '');
+  const id = String(fav.id || '');
+  const items = buildFavoriteContextMenu({ id, url });
+  openRoot(items, clientX, clientY, { id: 'favorite-context' });
+}
+
+function buildFavoriteContextMenu(favorite) {
+  const { id, url } = favorite || {};
+  const exists = (state.data.favorites || []).some((f) =>
+    (id && f.id === id) || (url && f.url === url));
+  return [
+    item(tr('Назад', 'Back'), () => runMenuAction('go-back'), { disabled: !(activeTab() && activeTab().canGoBack) }),
+    item(tr('Вперёд', 'Forward'), () => runMenuAction('go-forward'), { disabled: !(activeTab() && activeTab().canGoForward) }),
+    item(tr('Добавить в избранное', 'Add to Favorites'), () => runMenuAction('add-favorite')),
+    item(tr('Удалить из избранного', 'Remove from Favorites'), () => runMenuAction('remove-favorite', id, url), { disabled: !exists }),
+    item(tr('Обновить страницу', 'Reload Page'), () => runMenuAction('reload')),
+    item(tr('Быстрая заметка', 'Quick Note'), () => runMenuAction('quick-note')),
+  ];
+}
+
 export function openTabContextMenu(tabId, clientX, clientY) {
   const tab = state.tabs.find((t) => t.id === tabId);
   if (!tab) return;
@@ -512,6 +534,9 @@ export function buildPageMenu(tab) {
 }
 
 function buildContextMenu(params) {
+  if (params.favoriteURL || params.favoriteId) {
+    return buildFavoriteContextMenu({ id: params.favoriteId || '', url: params.favoriteURL || '' });
+  }
   const items = [];
   const { linkURL, linkText, selectionText, isEditable, srcURL, mediaType, editFlags } = params;
   if (linkURL && /^https?:/i.test(linkURL)) {

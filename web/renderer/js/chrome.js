@@ -986,7 +986,7 @@ function updateFavoritesBar() {
     nextFavoritesHtml = `<span class="favorites-empty">${tr('Нет избранных сайтов', 'No favorites yet')}</span>`;
   } else {
     nextFavoritesHtml = favorites.map((fav) =>
-      `<button class="favorite-pill" type="button" data-action="open-favorite-bar" data-url="${esc(fav.url)}" title="${esc(fav.title + ' — ' + fav.url)}">` +
+      `<button class="favorite-pill" type="button" data-action="open-favorite-bar" data-favorite-id="${esc(fav.id || '')}" data-url="${esc(fav.url)}" title="${esc(fav.title + ' — ' + fav.url)}">` +
       `${faviconImgHtml(fav.url, fav.title)}<span>${esc(fav.title || core.hostOf(fav.url))}</span></button>`).join('');
   }
   if (lastFavoritesHtml !== nextFavoritesHtml) {
