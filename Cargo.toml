@@ -1,6 +1,6 @@
 [package]
 name = "serengeti"
-version = "2.0.0"
+version = "0.2.1"
 edition = "2021"
 description = "Serengeti — браузер на движке WebKit и языке Rust"
 license = "MIT"

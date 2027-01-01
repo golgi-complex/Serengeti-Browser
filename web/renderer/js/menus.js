@@ -483,7 +483,7 @@ function buildBookmarksMenu() {
 
 function buildDevelopMenu() {
   return [
-    item(tr('Показать веб-инспектор', 'Show Web Inspector'), 'devtools', { shortcut: 'F12' }),
+    item(tr('Режим разработчика', 'Developer Mode'), 'devtools', { shortcut: 'F12' }),
     item(tr('Режим разработчика', 'Developer Mode'), 'shell-devtools'),
     sep,
     item(tr('Очистить кэш', 'Empty Caches'), 'clear-cache'),
@@ -549,7 +549,7 @@ export function buildPageMenu(tab) {
     item(tr('Печать…', 'Print…'), 'print-page', { disabled: !tab }),
     sep,
     item(tr('Настройки сайта…', 'Website Settings…'), 'site-settings', { disabled: !isWeb }),
-    item(tr('Показать веб-инспектор', 'Show Web Inspector'), 'devtools', { disabled: !isWeb }),
+    item(tr('Режим разработчика', 'Developer Mode'), 'devtools', { disabled: !isWeb }),
   ];
 }
 
@@ -599,7 +599,7 @@ function buildContextMenu(params) {
   items.push(item(tr('Добавить в список для чтения', 'Add to Reading List'), 'add-reading'));
   items.push(item(tr('Быстрая заметка…', 'Quick Note…'), 'quick-note'));
   items.push(sep);
-  items.push(item(tr('Показать веб-инспектор', 'Show Web Inspector'), 'devtools'));
+  items.push(item(tr('Режим разработчика', 'Developer Mode'), 'devtools'));
   return items;
 }
 

@@ -328,7 +328,7 @@ pub fn dispatch(state: &Rc<AppState>, window_id: u32, req_id: u64, channel: &str
                 match windows.get(&window_id) {
                     Some(win) => (
                         json!({
-                            "appVersion": "2.0.0",
+                            "appVersion": "0.2.1",
                             "electron": "WebKitGTK 6.0",
                             "platform": "linux",
                             "isPrivate": is_private,
