@@ -570,3 +570,17 @@ html.sg-glass-off .settings-window {
 html.sg-glass-off .settings-sidebar {
   background-color: rgb(var(--sidebar-rgb)) !important;
 }
+html.sg-glass-off .toast {
+  background-color: rgb(30, 30, 34) !important;
+}
+html.sg-glass-off .tab-overview-done,
+html.sg-glass-off .tab-tile-close {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.sg-glass-off .tab-overview-done {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+}
+html.sg-glass-off .tab-overview-done:hover {
+  background-color: rgba(255, 255, 255, 0.24) !important;
+}

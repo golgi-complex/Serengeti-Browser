@@ -83,6 +83,11 @@
     }, 180);
   }
 
+  function applyGlass(settings) {
+    const glass = !settings || settings.liquidGlass !== false;
+    document.documentElement.classList.toggle('sg-glass-off', !glass);
+  }
+
   function applyBackground(settings) {
     const requested = settings.startBackground || 'none';
     const custom = typeof settings.startBackgroundCustom === 'string' ? settings.startBackgroundCustom.trim() : '';
@@ -103,6 +108,9 @@
   }
 
   function applyChromeLayout(layout) {
+    if (layout && typeof layout.glass === 'boolean') {
+      document.documentElement.classList.toggle('sg-glass-off', !layout.glass);
+    }
     const bottom = Number(layout && layout.chromeBottom);
     const px = Number.isFinite(bottom) ? Math.max(0, Math.round(bottom)) : 0;
     document.documentElement.style.setProperty('--start-chrome-bottom', px + 'px');
@@ -219,6 +227,7 @@
     if (!data) return;
     const settings = data.settings || {};
     applyTheme(!!data.dark);
+    applyGlass(settings);
     applyBackground(settings);
     document.documentElement.lang = data.language === 'en' ? 'en' : 'ru';
     const sections = [

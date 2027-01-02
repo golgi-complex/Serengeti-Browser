@@ -55,6 +55,24 @@ html.no-wallpaper[data-theme='dark'] {
   --card-bg: rgba(40, 40, 44, 0.62);
 }
 
+/* Liquid Glass transparency disabled: solid cards and button, no backdrop blur. */
+html.sg-glass-off {
+  --card-bg: #fafafc;
+  --card-border: rgba(0, 0, 0, 0.12);
+  --start-edit-solid: #2c2c32;
+  --start-edit-solid-text: #ffffff;
+  --start-edit-solid-border: rgba(255, 255, 255, 0.16);
+}
+html.sg-glass-off[data-theme='dark'] {
+  --card-bg: #26262a;
+  --card-border: rgba(255, 255, 255, 0.14);
+}
+html.sg-glass-off.no-wallpaper[data-theme='light'] {
+  --start-edit-solid: #fafafc;
+  --start-edit-solid-text: #1d1d1f;
+  --start-edit-solid-border: rgba(0, 0, 0, 0.12);
+}
+
 * { box-sizing: border-box; }
 
 html, body {
@@ -614,4 +632,24 @@ html.no-wallpaper[data-theme='light'] .start-edit-button:hover {
   .reading-card { grid-template-columns: 1fr; }
   .reading-item:nth-child(odd) { border-right: 0; }
   .reading-item:nth-child(n + 2) { border-top: 0.5px solid var(--card-divider); }
+}
+
+/* Liquid Glass transparency disabled: no blur on start page surfaces. */
+html.sg-glass-off .glass-card,
+html.sg-glass-off .start-edit-button {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.sg-glass-off .glass-card {
+  background: var(--card-bg) !important;
+  border-color: var(--card-border) !important;
+}
+html.sg-glass-off .start-edit-button {
+  background: var(--start-edit-solid) !important;
+  border-color: var(--start-edit-solid-border) !important;
+  color: var(--start-edit-solid-text) !important;
+}
+html.sg-glass-off .start-edit-button:hover {
+  background: var(--start-edit-solid) !important;
+  filter: brightness(1.06);
 }
