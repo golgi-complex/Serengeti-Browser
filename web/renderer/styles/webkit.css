@@ -498,3 +498,75 @@ html.sg-menu-mirrored #menu-layer .menu {
   width: 10px;
   height: 10px;
 }
+
+/* -------------------------------------------------------------------------- */
+/* Liquid Glass transparency disabled                                         */
+/* -------------------------------------------------------------------------- */
+/* With the transparency toggle off, glass surfaces become fully opaque solid
+   panels: no backdrop images, no blur, no translucent tint. */
+html.sg-glass-off .chrome-glass::before,
+html.sg-glass-off .chrome-glass::after,
+html.sg-glass-off .sidebar::before,
+html.sg-glass-off .sidebar::after {
+  display: none !important;
+}
+html.sg-glass-off .chrome-glass,
+html.sg-glass-off .glass-capsule,
+html.sg-glass-off .address-shell,
+html.sg-glass-off .menubar,
+html.sg-glass-off .tabstrip-wrap[data-layout='separate'],
+html.sg-glass-off .tab-pill,
+html.sg-glass-off .tab-add-button,
+html.sg-glass-off .topic-chip,
+html.sg-glass-off .favorites-bar,
+html.sg-glass-off .find-bar,
+html.sg-glass-off .menu,
+html.sg-glass-off .popover,
+html.sg-glass-off .suggestions-panel,
+html.sg-glass-off .sidebar,
+html.sg-glass-off .sheet.favorite-sheet,
+html.sg-glass-off .sheet.bookmark-sheet,
+html.sg-glass-off .sheet.quick-note-sheet,
+html.sg-glass-off .favorite-sheet .text-input,
+html.sg-glass-off .bookmark-sheet .text-input,
+html.sg-glass-off .quick-note-sheet .text-input,
+html.sg-glass-off .quick-note-sheet .textarea-input,
+html.sg-glass-off .status-pill,
+html.sg-glass-off .zoom-hud,
+html.sg-glass-off .toast {
+  --sg-tint-rgb: var(--panel-rgb);
+  --sg-tint-alpha: 1;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-image: none !important;
+  background-color: rgb(var(--panel-rgb)) !important;
+}
+html.sg-glass-off .sidebar {
+  background-color: rgb(var(--sidebar-rgb)) !important;
+}
+html.sg-glass-off .modal-layer,
+html.sg-glass-off .drop-overlay {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-image: none !important;
+  background-color: var(--bg-window) !important;
+}
+html.sg-glass-off .tab-overview-backdrop {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: rgb(14, 14, 21) !important;
+  background-image:
+    radial-gradient(1200px 700px at 20% 0%, rgb(44, 52, 86), transparent 62%),
+    linear-gradient(rgb(14, 14, 21), rgb(14, 14, 21)) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+  background-position: 0 0 !important;
+}
+html.sg-glass-off .sheet,
+html.sg-glass-off .drop-card,
+html.sg-glass-off .settings-window {
+  background-color: rgb(var(--panel-rgb)) !important;
+}
+html.sg-glass-off .settings-sidebar {
+  background-color: rgb(var(--sidebar-rgb)) !important;
+}

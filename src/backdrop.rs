@@ -131,6 +131,14 @@ impl AppState {
         if !self.shell_bridge_ready.borrow().contains(&window_id) {
             return;
         }
+        if !self
+            .settings()
+            .get("liquidGlass")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(true)
+        {
+            return;
+        }
         let (needs, visible, in_flight, native_skip) = {
             let windows = self.windows.borrow();
             let Some(win) = windows.get(&window_id) else { return };

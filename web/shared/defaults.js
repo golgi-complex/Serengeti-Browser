@@ -12,7 +12,7 @@
   const DEFAULT_SETTINGS = {
     language: 'ru',
     theme: 'auto', // auto | light | dark
-    liquidGlass: 0.72, // 0.35 (ultra clear) .. 1 (tinted)
+    liquidGlass: true, // translucent frosted surfaces
     tabLayout: 'compact', // compact | separate | vertical
     showFavoritesBar: false,
     autoTopics: true,

@@ -63,20 +63,18 @@ pub fn merge_settings(base: &Value, incoming: &Value) -> Value {
     if !built_in && !custom_ok {
         out.insert("startBackground".into(), Value::String("none".into()));
     }
-    let liquid = out
-        .get("liquidGlass")
-        .map(|v| match v {
-            Value::Number(n) => n.as_f64().unwrap_or(0.0),
-            Value::String(s) => s.parse::<f64>().unwrap_or(0.0),
-            Value::Bool(b) => {
-                if *b { 1.0 } else { 0.0 }
-            }
-            _ => 0.0,
-        })
-        .filter(|n| *n != 0.0 && n.is_finite())
-        .unwrap_or(0.72);
-    let liquid = liquid.clamp(0.35, 1.0);
-    out.insert("liquidGlass".into(), Value::from(liquid));
+    // Older builds stored a 0.35..1 transparency amount; migrate any legacy
+    // numeric value to the boolean toggle (enabled unless explicitly off).
+    let liquid = match out.get("liquidGlass") {
+        Some(Value::Bool(b)) => *b,
+        Some(Value::Number(n)) => n.as_f64().map(|n| n > 0.0).unwrap_or(true),
+        Some(Value::String(s)) => {
+            let v = s.trim().to_ascii_lowercase();
+            !(v == "false" || v == "0" || v == "off" || v.is_empty())
+        }
+        _ => true,
+    };
+    out.insert("liquidGlass".into(), Value::Bool(liquid));
     let reader_size = out
         .get("readerFontSize")
         .map(|v| match v {

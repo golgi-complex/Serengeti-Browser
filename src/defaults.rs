@@ -19,7 +19,7 @@ pub fn default_settings() -> Value {
     json!({
         "language": "ru",
         "theme": "auto",
-        "liquidGlass": 0.72,
+        "liquidGlass": true,
         "tabLayout": "compact",
         "showFavoritesBar": false,
         "autoTopics": true,

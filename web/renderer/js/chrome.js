@@ -266,10 +266,12 @@ export function updateContentLayout() {
   // Regular websites also receive the same layout: the guest preload reserves the
   // top inset at scroll=0 (so their fixed headers stay visible), while scrolled
   // content moves underneath the frosted panels and gets blurred by the Rust host.
+  const glassEnabled = state.settings.liquidGlass !== false;
   const chromeLayoutPayload = {
     chromeBottom: fullscreenIdle ? 0 : Math.max(actualBottom, 0),
     overlayTop: Math.max(overlayTop, 0),
     fullscreenIdle,
+    glass: glassEnabled,
   };
   for (const tl of state.tabs) {
     if (!tl || !tl.webview) continue;
@@ -300,8 +302,9 @@ export function updateContentLayout() {
       sidebarOpen: !!state.ui.sidebarOpen,
       fullBleed: true,
       // Every page (websites, Start, Reader, Error) gets native real-time
-      // in-page glass blur for the top strip and shell overlays.
-      nativeBlur: true,
+      // in-page glass blur for the top strip and shell overlays, unless the
+      // user turned Liquid Glass transparency off.
+      nativeBlur: glassEnabled,
       pageTint: tint ? tint.slice() : null,
       activeTabId: tab ? tab.id : null,
       zoom: tab && Number(tab.zoom) > 0.05 ? Number(tab.zoom) : 1,
@@ -366,9 +369,9 @@ export function applyDocumentSettings() {
   const theme = settings.theme || 'auto';
   const dark = theme === 'dark' || (theme === 'auto' && state.ui.systemDark);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  const liquid = Number.isFinite(Number(settings.liquidGlass)) ? Number(settings.liquidGlass) : 0.72;
-  const alpha = Math.max(0.28, Math.min(0.94, 0.18 + liquid * 0.65));
-  document.documentElement.style.setProperty('--glass-alpha', alpha.toFixed(3));
+  const glass = settings.liquidGlass !== false;
+  document.documentElement.classList.toggle('sg-glass-off', !glass);
+  document.documentElement.style.setProperty('--glass-alpha', glass ? '0.648' : '1');
   document.documentElement.lang = settings.language === 'en' ? 'en' : 'ru';
   const appEl = document.getElementById('app');
   if (appEl) {

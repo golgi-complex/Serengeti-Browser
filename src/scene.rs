@@ -94,9 +94,13 @@ mod imp {
                 );
                 let rounded = gsk::RoundedRect::from_rect(bounds, rect.radius.max(0.0) as f32);
                 snapshot.push_rounded_clip(&rounded);
-                snapshot.push_blur(rect.blur.max(0.0) * 2.0);
-                snapshot.append_node(&node);
-                snapshot.pop();
+                if rect.blur > 0.0 {
+                    snapshot.push_blur(rect.blur * 2.0);
+                    snapshot.append_node(&node);
+                    snapshot.pop();
+                } else {
+                    snapshot.append_node(&node);
+                }
                 snapshot.pop();
             }
         }

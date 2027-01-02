@@ -41,7 +41,7 @@ function collectMenuMirror() {
       w,
       h,
       r: Math.round(radius * 100) / 100,
-      blur: 34,
+      blur: root.classList.contains('sg-glass-off') ? 0 : 34,
     });
   }
   const htmlClass = Array.from(root.classList)

@@ -192,6 +192,7 @@
   // the compositor, just like the top chrome strip.
   let sgChromeBottom = 0;
   let sgChromeZoom = 1;
+  let sgGlassEnabled = true;
   let sgGlassPayload = null;
   let sgOverlayTimer = 0;
   const sgGlassEls = new Map();
@@ -231,6 +232,10 @@
       sgStyle(el, 'background', 'rgba(255,255,255,0.001)');
     }
     if (el.parentNode !== root) root.appendChild(el);
+    if (!sgGlassEnabled) {
+      sgStyle(el, 'display', 'none');
+      return el;
+    }
     // Page zoom scales CSS pixels inside the guest; divide window-space sizes
     // so the in-page top strip stays aligned with the shell chrome.
     const zoom = sgEffectiveZoom();
@@ -238,7 +243,7 @@
     const hv = (Math.round(h * 100) / 100) + 'px';
     const blurPx = Math.round((20 / zoom) * 100) / 100;
     const filter = 'blur(' + blurPx + 'px) saturate(1.3)';
-    const sig = hv + '|' + filter;
+    const sig = hv + '|' + filter + '|on';
     if (el.dataset.sgSig !== sig) {
       el.dataset.sgSig = sig;
       sgStyle(el, 'height', hv);
@@ -260,7 +265,13 @@
 
   function sgRenderGlass() {
     const root = document.documentElement;
-    if (!root || !sgGlassPayload) return;
+    if (!root) return;
+    if (!sgGlassEnabled) {
+      sgRemoveStaleGlass(new Set());
+      sgGlassPayload = null;
+      return;
+    }
+    if (!sgGlassPayload) return;
     const data = sgGlassPayload;
     const surfaces = Array.isArray(data.surfaces) ? data.surfaces : [];
     const originX = Number(data.originX) || 0;
@@ -344,9 +355,11 @@
   function sgHandleChromeLayout(data) {
     if (!data || typeof data !== 'object') return;
     if (typeof data.zoom === 'number') sgSetZoom(data.zoom);
+    if (typeof data.glass === 'boolean') sgGlassEnabled = data.glass;
     const raw = Number(data.chromeBottom);
     sgChromeBottom = data.fullscreenIdle ? 0 : (Number.isFinite(raw) ? Math.max(0, Math.min(600, Math.round(raw))) : 0);
     sgEnsureTopBlur();
+    if (!sgGlassEnabled) sgRenderGlass();
   }
 
   function sgMaintainOverlays() {

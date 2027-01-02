@@ -13,7 +13,6 @@ import { closeMenus } from './menus.js';
 let modalLayer = null;
 let activeModal = null;
 let lastFocusBeforeModal = null;
-const rangeTimers = new Map();
 
 const BACKGROUND_NAMES_EN = {
   none: 'None', custom: 'Custom', 'wallpaper-1': 'Butterfly', 'wallpaper-2': 'Clouds', 'wallpaper-3': 'Waves',
@@ -22,7 +21,7 @@ const BACKGROUND_NAMES_EN = {
 };
 
 const SETTING_DEFAULTS = {
-  theme: 'auto', liquidGlass: 0.72, language: 'ru', searchEngine: 'google', tabLayout: 'compact',
+  theme: 'auto', liquidGlass: true, language: 'ru', searchEngine: 'google', tabLayout: 'compact',
   showFavoritesBar: false, autoTopics: true, restoreSession: true, adaptiveDarkMode: false,
   blockTrackers: true, showStatusBar: true, askDownloadLocation: false, showMenuBar: false,
   readerTheme: 'auto', readerFontSize: 18, autofillPasswords: true, quickNoteEnabled: true,
@@ -36,7 +35,6 @@ const SETTING_DEFAULTS = {
 export function initModals() {
   modalLayer = document.getElementById('modal-layer');
   modalLayer.addEventListener('click', onModalClick);
-  modalLayer.addEventListener('input', onModalInput);
   modalLayer.addEventListener('change', onModalChange);
   modalLayer.addEventListener('keydown', onModalKeydown);
   on('state:refreshed', () => {
@@ -263,14 +261,13 @@ function settingsProfilesSection() {
 
 function settingsGeneralPanel() {
   const s = state.settings;
-  const liquid = Number.isFinite(Number(s.liquidGlass)) ? Number(s.liquidGlass) : 0.72;
   return settingsProfilesSection() +
     `<div class="settings-section-title">${tr('Оформление', 'Appearance')}</div>` +
     `<div class="settings-group">` +
       row(tr('Тема', 'Theme'), tr('Следуйте оформлению системы или выберите вручную', 'Follow the system appearance or pick one manually'),
         segmented('theme', [['auto', tr('Авто', 'Auto')], ['light', tr('Светлая', 'Light')], ['dark', tr('Тёмная', 'Dark')]], s.theme || 'auto')) +
-      row(tr('Прозрачность Liquid Glass', 'Liquid Glass transparency'), tr('От почти прозрачного стекла до плотной подложки', 'From ultra-clear glass to a more tinted surface'),
-        `<div class="settings-range-wrap"><input type="range" min="0.35" max="1" step="0.01" value="${liquid}" data-setting-range="liquidGlass" aria-label="Liquid Glass"><span class="settings-range-value">${Math.round(liquid * 100)}%</span></div>`) +
+      row(tr('Прозрачность Liquid Glass', 'Liquid Glass transparency'), tr('Полупрозрачные размытые панели; выключите для сплошных поверхностей', 'Translucent blurred panels; turn off for solid surfaces'),
+        sw('liquidGlass', s.liquidGlass !== false)) +
       row(tr('Язык интерфейса', 'Interface language'), '', selectSetting('language', [['ru', 'Русский'], ['en', 'English']], s.language || 'ru')) +
     `</div>` +
     `<div class="settings-section-title">${tr('Стартовая страница', 'Start Page')}</div>` +
@@ -959,7 +956,7 @@ function renderPasswordPrompt() {
 function parseSettingValue(key, rawValue) {
   if (rawValue === 'true') return true;
   if (rawValue === 'false') return false;
-  if (key === 'liquidGlass' || key === 'readerFontSize') return Number(rawValue);
+  if (key === 'readerFontSize') return Number(rawValue);
   return rawValue;
 }
 
@@ -995,29 +992,6 @@ async function applySetting(key, rawValue) {
   if (key === 'tabLayout') saveSessionSoon();
   if (activeModal && (activeModal.type === 'settings' || activeModal.type === 'start-edit')) {
     renderActiveModal(true);
-  }
-}
-
-function scheduleRangeSave(key, value) {
-  clearTimeout(rangeTimers.get(key));
-  rangeTimers.set(key, setTimeout(() => {
-    rangeTimers.delete(key);
-    api('settings:update', { [key]: value }).catch(() => {});
-  }, 140));
-}
-
-function onModalInput(event) {
-  const target = event.target;
-  if (target.matches && target.matches('[data-setting-range]')) {
-    const key = target.dataset.settingRange;
-    const value = Number(target.value);
-    state.settings[key] = value;
-    if (key === 'liquidGlass') {
-      document.documentElement.style.setProperty('--glass-alpha', Math.max(0.28, Math.min(0.94, 0.18 + value * 0.65)).toFixed(3));
-    }
-    const label = target.parentElement.querySelector('.settings-range-value');
-    if (label) label.textContent = Math.round(value * 100) + '%';
-    scheduleRangeSave(key, value);
   }
 }
 
