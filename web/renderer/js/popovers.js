@@ -10,6 +10,7 @@ import { runMenuAction } from './menus.js';
 
 let popoverLayer = null;
 let overviewLayer = null;
+let overviewBlur = null;
 let activePopover = null; // { id, el, anchor }
 let overviewOpen = false;
 let overviewToken = 0;
@@ -17,6 +18,7 @@ let overviewToken = 0;
 export function initPopovers() {
   popoverLayer = document.getElementById('popover-layer');
   overviewLayer = document.getElementById('tab-overview');
+  overviewBlur = document.getElementById('tab-overview-blur');
 
   const markTrigger = (id, popId) => {
     const el = document.getElementById(id);
@@ -497,6 +499,7 @@ export function openTabOverview() {
   overviewToken += 1;
   state.ui.tabOverviewOpen = true;
   overviewOpen = true;
+  if (overviewBlur) overviewBlur.hidden = false;
   overviewLayer.hidden = false;
   renderTabOverview();
   queuePreviewsCapture(overviewToken);
@@ -509,6 +512,7 @@ export function closeTabOverview() {
   if (overviewCaptureTimer) { clearTimeout(overviewCaptureTimer); overviewCaptureTimer = null; }
   state.ui.tabOverviewOpen = false;
   overviewOpen = false;
+  if (overviewBlur) overviewBlur.hidden = true;
   overviewLayer.hidden = true;
   overviewLayer.innerHTML = '';
   refreshChrome();

@@ -482,10 +482,6 @@ html.sg-native-glass .drop-overlay {
   -webkit-backdrop-filter: blur(8px) !important;
   backdrop-filter: blur(8px) !important;
 }
-html.sg-native-glass .tab-overview-backdrop {
-  -webkit-backdrop-filter: blur(34px) saturate(1.35) !important;
-  backdrop-filter: blur(34px) saturate(1.35) !important;
-}
 
 /* Menus are painted by the mirrored overlay WebView above the GSK-blurred
    base scene; the shell keeps its menu DOM only for input and geometry. */
@@ -550,6 +546,9 @@ html.sg-glass-off .drop-overlay {
   backdrop-filter: none !important;
   background-image: none !important;
   background-color: var(--bg-window) !important;
+}
+html.sg-glass-off .tab-overview-blur {
+  display: none !important;
 }
 html.sg-glass-off .tab-overview-backdrop {
   -webkit-backdrop-filter: none !important;
