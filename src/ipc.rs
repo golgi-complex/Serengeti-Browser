@@ -135,6 +135,10 @@ pub fn dispatch(state: &Rc<AppState>, window_id: u32, req_id: u64, channel: &str
             state.focus_shell(window_id);
             state.resolve_shell(window_id, req_id, Ok(Value::Null));
         }
+        "shell:menu-mirror" => {
+            state.update_menu_mirror(window_id, arg(args, 0));
+            state.resolve_shell(window_id, req_id, Ok(Value::Null));
+        }
         "guest:create" => {
             state.create_guest(window_id, arg(args, 0));
             state.resolve_shell(window_id, req_id, Ok(Value::Null));

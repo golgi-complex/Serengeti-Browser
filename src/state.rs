@@ -101,6 +101,11 @@ pub struct Guest {
 pub struct WindowState {
     pub window: gtk::ApplicationWindow,
     pub shell: webkit::WebView,
+    pub overlay: webkit::WebView,
+    pub menu_frost: crate::scene::MenuFrost,
+    pub overlay_ready: bool,
+    pub menu_payload: Option<Value>,
+    pub menu_mirror_active: bool,
     pub bg: gtk::Box,
     pub guest_box: gtk::Box,
     pub guests: HashMap<u64, Guest>,
@@ -776,7 +781,11 @@ impl AppState {
         window.set_size_request(900, 580);
         window.add_css_class("serengeti-window");
 
+        let scene_root = gtk::Overlay::new();
         let overlay = gtk::Overlay::new();
+        overlay.set_hexpand(true);
+        overlay.set_vexpand(true);
+        scene_root.set_child(Some(&overlay));
         let bg = gtk::Box::new(gtk::Orientation::Vertical, 0);
         bg.add_css_class("window-bg");
         bg.set_hexpand(true);
@@ -817,16 +826,41 @@ impl AppState {
         shell.set_background_color(&gdk::RGBA::new(0.0, 0.0, 0.0, 0.0));
         overlay.add_overlay(&shell);
 
-        window.set_child(Some(&overlay));
+        // GPU-blurred backdrop for menus: captures the complete base scene
+        // (page + browser chrome), then blurs it under each menu rectangle.
+        let menu_frost = crate::scene::MenuFrost::new();
+        menu_frost.set_base(&overlay);
+        scene_root.add_overlay(&menu_frost);
 
-        // Event routing: pointer telemetry on the root overlay (capture phase).
+        // Visual-only overlay WebView that paints the mirrored menu markup
+        // above the GSK-blurred scene. Input and state stay in the shell.
+        let ov_settings = webkit::Settings::new();
+        ov_settings.set_enable_javascript(true);
+        ov_settings.set_allow_file_access_from_file_urls(true);
+        ov_settings.set_allow_universal_access_from_file_urls(true);
+        let mut ov_builder = webkit::WebView::builder().settings(&ov_settings);
+        if let Some(ctx) = web_context.as_ref() {
+            ov_builder = ov_builder.web_context(ctx);
+        }
+        let overlay_view = ov_builder.build();
+        overlay_view.set_hexpand(true);
+        overlay_view.set_vexpand(true);
+        overlay_view.set_can_target(false);
+        overlay_view.set_can_focus(false);
+        overlay_view.set_focusable(false);
+        overlay_view.set_background_color(&gdk::RGBA::new(0.0, 0.0, 0.0, 0.0));
+        scene_root.add_overlay(&overlay_view);
+
+        window.set_child(Some(&scene_root));
+
+        // Event routing: pointer telemetry on the root scene (capture phase).
         let motion = gtk::EventControllerMotion::new();
         motion.set_propagation_phase(gtk::PropagationPhase::Capture);
         let state_motion = self.clone();
         motion.connect_motion(move |_c, x, y| {
             state_motion.on_pointer_motion(window_id, x, y);
         });
-        overlay.add_controller(motion);
+        scene_root.add_controller(motion);
 
         let state_shell = self.clone();
         shell.connect_decide_policy(move |_wv, decision, decision_type| {
@@ -868,6 +902,12 @@ impl AppState {
                 state_load.kick_backdrop(window_id);
             }
         });
+        let state_ov_load = self.clone();
+        overlay_view.connect_load_changed(move |_wv, event| {
+            if event == webkit::LoadEvent::Finished {
+                state_ov_load.on_overlay_ready(window_id);
+            }
+        });
 
         let state_state = self.clone();
         window.connect_maximized_notify(move |_w| {
@@ -889,6 +929,11 @@ impl AppState {
         let win_state = WindowState {
             window: window.clone(),
             shell: shell.clone(),
+            overlay: overlay_view.clone(),
+            menu_frost,
+            overlay_ready: false,
+            menu_payload: None,
+            menu_mirror_active: false,
             bg,
             guest_box,
             guests: HashMap::new(),
@@ -929,9 +974,80 @@ impl AppState {
             "serengeti://shell/index.html"
         };
         shell.load_uri(url);
+        overlay_view.load_uri("serengeti://shell/overlay.html");
         window.present();
         self.apply_window_layout(window_id);
         self.update_shell_target(window_id);
+    }
+
+    pub fn on_overlay_ready(&self, window_id: u32) {
+        {
+            let mut windows = self.windows.borrow_mut();
+            if let Some(win) = windows.get_mut(&window_id) {
+                win.overlay_ready = true;
+            } else {
+                return;
+            }
+        }
+        self.push_overlay_payload(window_id);
+    }
+
+    pub fn push_overlay_payload(&self, window_id: u32) {
+        let (overlay, payload) = {
+            let windows = self.windows.borrow();
+            let Some(win) = windows.get(&window_id) else { return };
+            if !win.overlay_ready {
+                return;
+            }
+            (win.overlay.clone(), win.menu_payload.clone())
+        };
+        let Some(payload) = payload else { return };
+        let script = format!(
+            "(function(){{try{{if(window.__sgOverlayUpdate)window.__sgOverlayUpdate({});}}catch(e){{console.error(e);}}}})();",
+            js_json(&payload)
+        );
+        eval_ignore(&overlay, &script);
+    }
+
+    pub fn update_menu_mirror(&self, window_id: u32, payload: &Value) {
+        let rects: Vec<crate::scene::MenuGlassRect> = payload
+            .get("rects")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|r| {
+                        let x = r.get("x")?.as_f64()?;
+                        let y = r.get("y")?.as_f64()?;
+                        let w = r.get("w")?.as_f64()?;
+                        let h = r.get("h")?.as_f64()?;
+                        let radius = r.get("r").and_then(|v| v.as_f64()).unwrap_or(11.0);
+                        let blur = r.get("blur").and_then(|v| v.as_f64()).unwrap_or(34.0);
+                        Some(crate::scene::MenuGlassRect { x, y, w, h, radius, blur })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let hidden = payload.get("hidden").and_then(|v| v.as_bool()).unwrap_or(true);
+        let has_html = payload
+            .get("html")
+            .and_then(|v| v.as_str())
+            .map(|s| !s.is_empty())
+            .unwrap_or(false);
+        let active = !hidden && has_html && !rects.is_empty();
+
+        let became_active = {
+            let mut windows = self.windows.borrow_mut();
+            let Some(win) = windows.get_mut(&window_id) else { return };
+            let prev_active = win.menu_mirror_active;
+            win.menu_mirror_active = active;
+            win.menu_payload = Some(payload.clone());
+            win.menu_frost.set_rects(rects);
+            prev_active != active
+        };
+        if became_active {
+            self.send_shell_event(window_id, "shell:menu-overlay", &json!({ "active": active }));
+        }
+        self.push_overlay_payload(window_id);
     }
 
     pub fn on_window_close(&self, window_id: u32) {

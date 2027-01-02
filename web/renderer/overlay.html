@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru" data-theme="light" data-sg-overlay="1">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' serengeti:; script-src 'self' serengeti:; style-src 'self' 'unsafe-inline' serengeti:; img-src 'self' data: blob: https: http: serengeti:; font-src 'self' serengeti:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Serengeti Overlay</title>
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/chrome.css">
+  <link rel="stylesheet" href="styles/overlays.css">
+  <link rel="stylesheet" href="styles/start-modal.css">
+  <link rel="stylesheet" href="styles/webkit.css">
+  <style>
+    /* The overlay WebView is a transparent visual layer: only the menu markup
+       is painted, while the blurred backdrop comes from the GSK scene below. */
+    html[data-sg-overlay],
+    html[data-sg-overlay] body,
+    html[data-sg-overlay] .app,
+    html[data-sg-overlay] .app.is-maximized,
+    html[data-sg-overlay] .app.is-fullscreen,
+    html[data-sg-overlay] .window-frame {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    /* The mirrored menu is positioned immediately and its backdrop is already
+       blurred by GSK; avoid a second (empty) backdrop-filter pass. */
+    html[data-sg-overlay] .menu {
+      animation: none !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+      background-image: none !important;
+    }
+    /* The shell mirrors the hovered menu item; pointer input stays in the
+       shell WebView so :hover cannot fire on this visual layer. */
+    html[data-sg-overlay] .menu-item.sg-mirror-hover:not(.disabled),
+    html[data-sg-overlay] .menu-item.submenu-open {
+      background: var(--menu-highlight);
+      color: var(--menu-highlight-text);
+    }
+    html[data-sg-overlay] .menu-item.sg-mirror-hover .menu-shortcut,
+    html[data-sg-overlay] .menu-item.sg-mirror-hover .menu-arrow {
+      color: rgba(255, 255, 255, 0.78);
+      opacity: 0.9;
+    }
+    html[data-sg-overlay] .menu-item.danger.sg-mirror-hover {
+      background: var(--red);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app" data-platform="linux">
+    <div id="window-frame" class="window-frame">
+      <div id="menu-layer" class="menu-layer" hidden></div>
+    </div>
+  </div>
+  <script src="js/overlay.js"></script>
+</body>
+</html>

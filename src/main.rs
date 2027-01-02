@@ -5,6 +5,7 @@ mod core;
 mod defaults;
 mod ipc;
 mod net;
+mod scene;
 mod state;
 mod store;
 

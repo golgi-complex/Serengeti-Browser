@@ -8,10 +8,92 @@ let menuActions = {};
 let openMenus = [];
 let currentMenuId = null;
 let menuCloseCallback = null;
+let lastMenuMirror = '';
+let menuMirrorRaf = 0;
+let menuMirrorListeners = false;
+let mirrorHoverEl = null;
+
+function updateMirrorHover(target) {
+  const item = target && typeof target.closest === 'function' ? target.closest('.menu-item') : null;
+  if (item === mirrorHoverEl) return;
+  if (mirrorHoverEl) mirrorHoverEl.classList.remove('sg-mirror-hover');
+  mirrorHoverEl = item;
+  if (item) item.classList.add('sg-mirror-hover');
+  scheduleMenuMirror();
+}
+
+function collectMenuMirror() {
+  if (!menuLayer) return null;
+  const root = document.documentElement;
+  const layerRect = menuLayer.getBoundingClientRect();
+  const rects = [];
+  const menus = Array.from(menuLayer.children).filter((el) => el.classList && el.classList.contains('menu'));
+  for (const el of menus) {
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    if (!(w > 0.5 && h > 0.5)) continue;
+    const cs = getComputedStyle(el);
+    let radius = parseFloat(cs.borderTopLeftRadius || '0');
+    if (!Number.isFinite(radius)) radius = 0;
+    rects.push({
+      x: layerRect.left + el.offsetLeft,
+      y: layerRect.top + el.offsetTop,
+      w,
+      h,
+      r: Math.round(radius * 100) / 100,
+      blur: 34,
+    });
+  }
+  const htmlClass = Array.from(root.classList)
+    .filter((name) => name !== 'sg-menu-mirrored')
+    .join(' ');
+  const appEl = document.getElementById('app');
+  return {
+    html: menuLayer.hidden ? '' : menuLayer.innerHTML,
+    hidden: menuLayer.hidden,
+    rects,
+    theme: root.dataset.theme || 'light',
+    htmlClass,
+    rootStyle: root.getAttribute('style') || '',
+    bodyClass: document.body.className || '',
+    appClass: appEl ? appEl.className || '' : '',
+  };
+}
+
+function sendMenuMirror() {
+  menuMirrorRaf = 0;
+  const payload = collectMenuMirror();
+  if (!payload) return;
+  let serialized = '';
+  try { serialized = JSON.stringify(payload); } catch (_) { return; }
+  if (serialized === lastMenuMirror) return;
+  lastMenuMirror = serialized;
+  try {
+    if (window.serengeti && typeof window.serengeti.invoke === 'function') {
+      window.serengeti.invoke('shell:menu-mirror', payload).catch(() => {});
+    }
+  } catch (_) { /* ignore */ }
+}
+
+function scheduleMenuMirror() {
+  if (menuMirrorRaf) return;
+  menuMirrorRaf = requestAnimationFrame(sendMenuMirror);
+}
 
 export function initMenus() {
   menuLayer = document.getElementById('menu-layer');
   menuBackdrop = document.getElementById('menu-backdrop');
+  if (!menuMirrorListeners) {
+    menuMirrorListeners = true;
+    if (window.serengeti && typeof window.serengeti.on === 'function') {
+      window.serengeti.on('shell:menu-overlay', () => {
+        lastMenuMirror = '';
+        scheduleMenuMirror();
+      });
+    }
+    menuLayer.addEventListener('pointermove', (event) => updateMirrorHover(event.target));
+    menuLayer.addEventListener('pointerleave', () => updateMirrorHover(null));
+  }
   document.addEventListener('mousedown', (event) => {
     if (!isMenuOpen()) return;
     if (event.target.closest('.menu')) return;
@@ -55,9 +137,11 @@ export function closeMenus(options = {}) {
   if (!menuLayer) return;
   const had = openMenus.length > 0;
   openMenus = [];
+  mirrorHoverEl = null;
   menuLayer.innerHTML = '';
   menuLayer.hidden = true;
   if (menuBackdrop) menuBackdrop.hidden = true;
+  scheduleMenuMirror();
   if (had && options.keepMenubar !== true) {
     const cb = menuCloseCallback;
     menuCloseCallback = null;
@@ -169,6 +253,7 @@ function openSubmenu(parentMeta, item, itemEl) {
   if (relX + width > layerW - 6) finalX = parentRect.left - layerRect.left - width - 2;
   placeMenu(el, finalX, relY);
   openMenus.push(meta);
+  scheduleMenuMirror();
 }
 
 function closeSubmenus(parentLevel) {
@@ -179,6 +264,7 @@ function closeSubmenus(parentLevel) {
   if (openMenus.length) {
     openMenus[openMenus.length - 1].el.querySelectorAll('.menu-item.submenu-open').forEach((el) => el.classList.remove('submenu-open'));
   }
+  scheduleMenuMirror();
 }
 
 function invokeItem(item) {
@@ -215,6 +301,7 @@ function openRoot(items, clientX, clientY, options = {}) {
       placeMenu(el, anchorRight - width, options.anchorRect.bottom - layerRect.top + 6);
     }
   }
+  scheduleMenuMirror();
 }
 
 // ---------------------------------------------------------------------------

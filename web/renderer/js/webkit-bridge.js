@@ -508,6 +508,10 @@
   // The guest preload acknowledges real-time in-page blur support; from then
   // on shell surfaces only paint their tint/border/shadow over guest blur
   // layers and the Rust snapshots are no longer requested.
+  window.serengeti.on('shell:menu-overlay', (payload) => {
+    document.documentElement.classList.toggle('sg-menu-mirrored', !!(payload && payload.active));
+  });
+
   window.serengeti.on('shell:native-glass', (payload) => {
     const active = !!(payload && payload.active);
     document.documentElement.classList.toggle('sg-native-glass', active);

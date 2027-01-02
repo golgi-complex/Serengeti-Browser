@@ -487,6 +487,12 @@ html.sg-native-glass .tab-overview-backdrop {
   backdrop-filter: blur(34px) saturate(1.35) !important;
 }
 
+/* Menus are painted by the mirrored overlay WebView above the GSK-blurred
+   base scene; the shell keeps its menu DOM only for input and geometry. */
+html.sg-menu-mirrored #menu-layer .menu {
+  opacity: 0 !important;
+}
+
 /* Shell scrollbars are not part of page content */
 ::-webkit-scrollbar {
   width: 10px;
