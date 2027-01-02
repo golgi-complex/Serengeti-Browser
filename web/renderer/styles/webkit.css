@@ -27,10 +27,6 @@ html, body, #app, #window-frame, #ambient, #content {
   --sg-crossfade-ms: 28ms;
   --sg-bw: 100vw;
   --sg-bh: 100vh;
-  /* Subtle frost grain for the denser matte overlays (variant 4 compromise:
-     shell UI under a menu cannot be backdrop-blurred by WebKitGTK, so menus
-     hide its sharpness behind a more opaque, lightly textured surface). */
-  --sg-frost-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
 }
 
 .window-frame {
@@ -332,42 +328,7 @@ html.sg-backdrop-band .chrome-glass::after {
 .menu,
 .popover {
   --sg-tint-rgb: var(--panel-rgb);
-  --sg-tint-alpha: 0.86;
-}
-/* Menus and popovers float over both the page and the shell chrome. The page
-   behind them is blurred in real time by the guest, while shell UI behind them
-   is not reachable by backdrop-filter; a denser matte tint plus a faint frost
-   grain keeps that sharp chrome from showing through distractingly. */
-.menu,
-.popover,
-.suggestions-panel {
-  --sg-tint-rgb: var(--panel-rgb);
-  --sg-tint-alpha: 0.86;
-  background-image:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.10) 0%,
-      rgba(255, 255, 255, 0) 42%,
-      rgba(0, 0, 0, 0.035) 100%
-    ),
-    var(--sg-frost-noise),
-    var(--sg-backdrop) !important;
-  background-repeat: no-repeat, repeat, no-repeat !important;
-  background-size: 100% 100%, 160px 160px, var(--sg-bw) var(--sg-bh) !important;
-  background-position: 0 0, 0 0, var(--sg-bx, 0px) var(--sg-by, 0px) !important;
-}
-html[data-theme='dark'] .menu,
-html[data-theme='dark'] .popover,
-html[data-theme='dark'] .suggestions-panel {
-  background-image:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.07) 0%,
-      rgba(255, 255, 255, 0) 42%,
-      rgba(0, 0, 0, 0.08) 100%
-    ),
-    var(--sg-frost-noise),
-    var(--sg-backdrop) !important;
+  --sg-tint-alpha: 0.68;
 }
 .sheet.favorite-sheet,
 .sheet.bookmark-sheet,
@@ -391,7 +352,7 @@ html[data-theme='dark'] .suggestions-panel {
 }
 .suggestions-panel {
   --sg-tint-rgb: var(--panel-rgb);
-  --sg-tint-alpha: 0.86;
+  --sg-tint-alpha: 0.68;
 }
 .status-pill {
   --sg-tint-rgb: var(--panel-rgb);
@@ -476,35 +437,6 @@ html.sg-native-glass .sidebar {
 html.sg-native-glass .sidebar::before,
 html.sg-native-glass .sidebar::after {
   display: none !important;
-}
-/* Native guest blur covers the page side of menus; keep the denser matte tint,
-   sheen and frost grain so sharp shell chrome underneath stays hidden. */
-html.sg-native-glass .menu,
-html.sg-native-glass .popover,
-html.sg-native-glass .suggestions-panel {
-  background-image:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.10) 0%,
-      rgba(255, 255, 255, 0) 42%,
-      rgba(0, 0, 0, 0.035) 100%
-    ),
-    var(--sg-frost-noise) !important;
-  background-repeat: no-repeat, repeat !important;
-  background-size: 100% 100%, 160px 160px !important;
-  background-position: 0 0, 0 0 !important;
-}
-html[data-theme='dark'].sg-native-glass .menu,
-html[data-theme='dark'].sg-native-glass .popover,
-html[data-theme='dark'].sg-native-glass .suggestions-panel {
-  background-image:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.07) 0%,
-      rgba(255, 255, 255, 0) 42%,
-      rgba(0, 0, 0, 0.08) 100%
-    ),
-    var(--sg-frost-noise) !important;
 }
 
 /* Shell backdrop-filter can still blur shell-rendered content underneath
